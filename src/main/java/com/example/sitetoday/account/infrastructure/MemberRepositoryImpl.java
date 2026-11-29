@@ -1,5 +1,6 @@
 package com.example.sitetoday.account.infrastructure;
 
+import java.util.UUID;
 import com.example.sitetoday.account.domain.AccountErrorCode;
 import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.account.domain.Member;
@@ -15,11 +16,16 @@ class MemberRepositoryImpl implements MemberRepository {
     private final MemberJpaRepository repository;
 
     @Override
+    public boolean approveOfficeApplicant(UUID memberId) {
+        return repository.changeRole(memberId, Member.Role.OFFICE_APPLICANT, Member.Role.OFFICE) == 1;
+    }
+
+    @Override
     public void save(Member member) {
         try {
             repository.saveAndFlush(new MemberEntity(member));
         } catch (DataIntegrityViolationException exception) {
-            if (repository.existsByEmail(member.email())) {
+            if (member.email() != null && repository.existsByEmail(member.email())) {
                 throw new BusinessException(AccountErrorCode.EMAIL_ALREADY_REGISTERED, exception);
             }
             throw exception;

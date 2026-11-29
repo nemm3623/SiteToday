@@ -24,7 +24,11 @@ class SecurityConfig {
     SecurityFilterChain security(HttpSecurity http, ObjectMapper mapper) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/*/callback").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/*/signup").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/members").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/office-applications").hasRole("OFFICE_APPLICANT")
                         .requestMatchers("/api/offices", "/api/offices/**").hasRole("EMPLOYER")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors

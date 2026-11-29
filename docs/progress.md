@@ -76,3 +76,40 @@
 
 - [이슈 #3](https://github.com/nemm3623/SiteToday/issues/3)에서 회원 컨트롤러, 가입 서비스, 회원 저장소 구현체, 로그인 사용자 조회 서비스의 필수 의존성 생성자를 Lombok으로 생성하도록 변경했다.
 - [Git 작업 흐름](git-workflow.md)에 배포용 master와 통합용 develop을 기준으로 브랜치 분기·병합 규칙을 기록했다.
+
+## 2026-11-28 · 가입 정책 합의
+
+- 카카오 신규 가입과 기존 회원의 명시적 계정 연결을 지원하기로 했다.
+- 사무소 담당자는 직접 등록을 신청하고 운영자 승인 후 OFFICE 권한을 받는다. 신청 대기와 반려 상태에는 사무소 업무 권한을 부여하지 않는다.
+
+### 카카오 가입·연결과 사무소 승인 구현
+
+- 서버 환경에 KAKAO_CLIENT_ID(REST API 키), KAKAO_REDIRECT_URI(등록한 콜백의 전체 주소), 앱 설정에 따른 KAKAO_CLIENT_SECRET을 지정한다. 모든 POST는 세션 쿠키와 CSRF 토큰을 사용한다.
+- 로그아웃 상태에서 POST /api/auth/kakao/login, 기존 회원 로그인 상태에서 POST /api/auth/kakao/link로 시작한다. 브라우저에서 303의 Location을 따라간다. GET /api/auth/kakao/callback은 세션의 일회용 state를 확인한다. 연결 또는 재로그인 성공 시 204다. 처음 보는 카카오 ID이면 SIGNUP_REQUIRED를 받고 10분 이내에 POST /api/auth/kakao/signup으로 role을 전송한다. 성공 시 201과 memberId를 받고 로그인된다. 로그인 후 CSRF 토큰은 다시 조회한다.
+- 이메일·카카오 신규 가입에서 WORKER, EMPLOYER, OFFICE_APPLICANT를 선택할 수 있다. OFFICE_APPLICANT는 사무소 신청자로 로그인하며 OFFICE 권한은 승인 후 재로그인 시 적용된다.
+- 신청자는 POST /api/office-applications에 officeName, businessNumber(숫자 10자리), contact를 보낸다. GET /api/office-applications/me로 본인 신청의 PENDING, APPROVED, REJECTED 상태를 조회한다.
+- 별도로 준비한 ADMIN 계정은 GET /api/admin/office-applications로 대기 목록을 보고, POST /api/admin/office-applications/{memberId}/review에 decision(APPROVED 또는 REJECTED)을 제출한다. 승인 시 회원 역할과 사무소 생성, 신청 상태 변경을 함께 저장한다. 승인된 사무소의 사업자등록번호는 고유하다. 운영자가 제출 정보를 직접 확인하며 자동 사업자 조회와 반려 후 재신청은 제공하지 않는다.
+
+- 카카오 계정 연결과 사무소 신청·심사의 영속성 처리를 JPA 저장소로 옮겼다. 신규 연결과 신청은 INSERT로만 저장하고, 심사는 PENDING 상태일 때만 갱신해 중복 처리를 방지한다.
+
+## 2026-11-29 · 카카오 로그인 Spring Security 전환
+
+- 로그인·연결 시작 POST와 303 응답은 유지한다. Spring Security OAuth2 Client가 인가 요청을 생성하고 세션에 보관한다. 기존 콜백 주소에서 oauth2Login 필터가 state 검증, 토큰 교환, 사용자 정보 조회 및 기존 회원의 세션 인증을 처리한다.
+- 서비스는 인가 요청의 유효 시간과 연결을 시작한 회원의 일치 여부를 확인한다. 처음 보는 카카오 ID는 역할 선택 전까지 가입 대기로 두며 기존 이메일 회원은 로그인 상태에서 명시적으로 연결한다.
+- 회원·사무소·인력 요청의 중첩 record를 독립 파일로 분리하고 개발 규칙에 반영했다.
+
+### 소셜 계정의 제공자 구분
+
+- 소셜 로그인 시작·계정 연결·가입·콜백 경로는 /api/auth/{provider} 아래에 둔다. 현재 등록한 제공자는 kakao이며 기존 카카오 주소와 오류 코드를 유지한다.
+- OAuth2 인가 요청, 가입 대기, 계정 저장에 제공자 식별자를 함께 전달한다. SocialIdentityExtractor는 제공자 응답을 해석하고 SocialAccountService는 (provider, subject)로 회원을 조회한다.
+- social_accounts는 제공자 사용자 ID의 중복 연결과 회원당 같은 제공자의 중복 연결을 DB 제약으로 막는다. 초기화 시 기존 kakao_accounts 행을 같은 회원 ID로 복사하며 원본은 보존한다.
+
+## 2026-11-30 · 소셜 계정 저장소
+
+- 소셜 계정으로 회원을 조회하고 연결하는 작업을 Spring Data JPA 저장소로 옮겼다. 신규 연결은 saveAndFlush로 저장해 DB 고유 제약 충돌을 기존 409 응답으로 변환한다.
+
+### 독립 계정 가입과 소셜 로그인 시작 경로 (#5)
+
+- 브라우저는 GET /oauth2/authorization/kakao로 이동한다. Spring Security가 카카오 인가 화면으로 302 리다이렉트하며 등록된 콜백은 GET /api/auth/kakao/callback이다. 기존 POST 로그인 시작과 계정 연결 API는 폐지했다.
+- 처음 보는 소셜 ID는 SIGNUP_REQUIRED를 받는다. POST /api/auth/kakao/signup에 역할을 제출하면 별도 회원 ID가 생성된다. 기존 이메일 회원에게 소셜 로그인 수단을 추가하지 않는다. 같은 소셜 ID로 재로그인하면 원래 소셜 회원 ID를 사용한다.
+- 이전 버전에서 이미 연결된 계정의 기존 회원 ID와 업무 이력은 보존한다.
