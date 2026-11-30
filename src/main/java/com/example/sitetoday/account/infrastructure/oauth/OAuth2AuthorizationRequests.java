@@ -29,7 +29,7 @@ public class OAuth2AuthorizationRequests implements AuthorizationRequestReposito
 
     @Override
     public OAuth2AuthorizationRequest removeAuthorizationRequest(HttpServletRequest request, HttpServletResponse response) {
-        var authorization = sessions.removeAuthorizationRequest(request, response);
+        OAuth2AuthorizationRequest authorization = sessions.removeAuthorizationRequest(request, response);
         if (authorization == null) return null;
         Instant expires = authorization.getAttribute("expires");
         Authentication current = SecurityContextHolder.getContext().getAuthentication();

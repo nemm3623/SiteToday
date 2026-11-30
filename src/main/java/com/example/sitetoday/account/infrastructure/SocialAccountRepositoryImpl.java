@@ -25,7 +25,7 @@ class SocialAccountRepositoryImpl implements SocialAccountRepository {
 
     @Override
     public void link(SocialIdentity identity, UUID memberId) {
-        var member = members.getReferenceById(memberId);
+        MemberEntity member = members.getReferenceById(memberId);
         try {
             accounts.saveAndFlush(new SocialAccountEntity(identity, member));
         } catch (DataIntegrityViolationException exception) {

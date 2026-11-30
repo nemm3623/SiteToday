@@ -13,7 +13,7 @@ class KakaoClientConfig {
             @Value("${kakao.token-uri:https://kauth.kakao.com/oauth/token}") String tokenUri,
             @Value("${kakao.user-info-uri:https://kapi.kakao.com/v2/user/me}") String userInfoUri) {
         if (id.isBlank() || redirect.isBlank()) return null;
-        var client = ClientRegistration.withRegistrationId("kakao").clientId(id)
+        ClientRegistration.Builder client = ClientRegistration.withRegistrationId("kakao").clientId(id)
                 .clientAuthenticationMethod(secret.isBlank() ? ClientAuthenticationMethod.NONE : ClientAuthenticationMethod.CLIENT_SECRET_POST)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE).redirectUri(redirect)
                 .authorizationUri("https://kauth.kakao.com/oauth/authorize").tokenUri(tokenUri)

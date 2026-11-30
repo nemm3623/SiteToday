@@ -1,5 +1,9 @@
 package com.example.sitetoday;
 
+import org.springframework.web.util.UriComponents;
+import java.io.OutputStream;
+import java.net.http.HttpResponse;
+import java.net.http.HttpRequest;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +48,7 @@ class KakaoLoginTests extends HttpTestSupport {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json");
         exchange.sendResponseHeaders(200, bytes.length);
-        try (var output = exchange.getResponseBody()) {
+        try (OutputStream output = exchange.getResponseBody()) {
             output.write(bytes);
         }
     }
@@ -55,10 +59,10 @@ class KakaoLoginTests extends HttpTestSupport {
     }
 
     String start() throws Exception {
-        var request = java.net.http.HttpRequest.newBuilder(uri("").resolve("/oauth2/authorization/kakao")).GET().build();
-        var response = client.send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+        HttpRequest request = HttpRequest.newBuilder(uri("").resolve("/oauth2/authorization/kakao")).GET().build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(302);
-        var location = UriComponentsBuilder.fromUriString(response.headers().firstValue("Location").orElseThrow()).build();
+        UriComponents location = UriComponentsBuilder.fromUriString(response.headers().firstValue("Location").orElseThrow()).build();
         assertThat(location.getQueryParams().getFirst("client_id")).isEqualTo("test-client");
         return location.getQueryParams().getFirst("state");
     }

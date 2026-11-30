@@ -47,7 +47,7 @@ class OAuth2LoginConfig {
             mapper.writeValue(response.getOutputStream(), Map.of("status", "SIGNUP_REQUIRED"));
             return;
         }
-        var error = exception.getCause() instanceof BusinessException business
+        ErrorCode error = exception.getCause() instanceof BusinessException business
                 ? business.errorCode() : AccountErrorCode.socialAuthFailed(request.getServletPath().split("/")[3]);
         response.setStatus(ErrorResponse.statusFor(error).value());
         mapper.writeValue(response.getOutputStream(), ErrorResponse.from(error));

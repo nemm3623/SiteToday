@@ -22,7 +22,7 @@ abstract class HttpTestSupport {
     }
 
     HttpResponse<String> post(String path, String type, String body, String token) throws Exception {
-        var request = HttpRequest.newBuilder(uri(path)).header("Content-Type", type)
+        HttpRequest request = HttpRequest.newBuilder(uri(path)).header("Content-Type", type)
                 .header("X-CSRF-TOKEN", token).POST(HttpRequest.BodyPublishers.ofString(body)).build();
         return client.send(request, HttpResponse.BodyHandlers.ofString());
     }

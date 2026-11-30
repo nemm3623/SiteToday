@@ -1,5 +1,6 @@
 package com.example.sitetoday;
 
+import com.example.sitetoday.account.application.SocialMemberResult;
 import com.example.sitetoday.account.application.SocialAccountService;
 import com.example.sitetoday.account.domain.Member.Role;
 import com.example.sitetoday.account.domain.SocialIdentity;
@@ -21,11 +22,11 @@ class SocialAccountTests {
 
     @Test
     void createsIndependentMembersForDifferentProviders() {
-        var first = new SocialIdentity("kakao", "123");
-        var second = new SocialIdentity("test-provider", "123");
-        var owner = accounts.signup(first, Role.WORKER);
+        SocialIdentity first = new SocialIdentity("kakao", "123");
+        SocialIdentity second = new SocialIdentity("test-provider", "123");
+        SocialMemberResult owner = accounts.signup(first, Role.WORKER);
         assertThat(accounts.find(second)).isEmpty();
-        var other = accounts.signup(second, Role.WORKER);
+        SocialMemberResult other = accounts.signup(second, Role.WORKER);
         assertThat(other.id()).isNotEqualTo(owner.id());
         assertThat(accounts.find(second)).contains(other);
         assertThatThrownBy(() -> accounts.signup(first, Role.WORKER)).isInstanceOf(BusinessException.class);
@@ -37,7 +38,7 @@ class SocialAccountTests {
         UUID id = UUID.randomUUID();
         jdbc.sql("insert into members (id, role) values (?, 'WORKER')").param(id).update();
         jdbc.sql("insert into kakao_accounts (kakao_id, member_id) values (987654321, ?)").param(id).update();
-        var schema = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
+        ResourceDatabasePopulator schema = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
         schema.execute(source);
         schema.execute(source);
         assertThat(accounts.find(new SocialIdentity("kakao", "987654321"))).hasValueSatisfying(member ->

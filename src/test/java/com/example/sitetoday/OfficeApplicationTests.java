@@ -1,5 +1,7 @@
 package com.example.sitetoday;
 
+import java.util.UUID;
+import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,7 +15,7 @@ class OfficeApplicationTests extends HttpTestSupport {
     @Test
     void applicantCanSubmitButCannotApprove() throws Exception {
         String token = get("auth/csrf").body();
-        var signup = post("members", "application/json",
+        HttpResponse<String> signup = post("members", "application/json",
                 """
                 {"email":"applicant@example.org","password":"applicant-pass","role":"OFFICE_APPLICANT"}
                 """, token);
@@ -33,8 +35,8 @@ class OfficeApplicationTests extends HttpTestSupport {
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"APPROVED", "REJECTED"})
     void reviewChangesStatusAndOnlyApprovalCreatesOffice(String decision) throws Exception {
-        var applicant = java.util.UUID.randomUUID();
-        var admin = java.util.UUID.randomUUID();
+        UUID applicant = UUID.randomUUID();
+        UUID admin = UUID.randomUUID();
         String email = admin + "@example.org";
         jdbc.sql("insert into members (id, role) values (?, 'OFFICE_APPLICANT')").param(applicant).update();
         jdbc.sql("insert into members (id, email, password_hash, role) values (?, ?, ?, 'ADMIN')")

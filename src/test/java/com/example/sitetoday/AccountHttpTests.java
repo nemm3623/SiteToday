@@ -1,5 +1,7 @@
 package com.example.sitetoday;
 
+import java.util.UUID;
+import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -13,11 +15,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AccountHttpTests extends HttpTestSupport {
     @Test
     void loginReadsAnExistingJdbcMember(@Autowired JdbcClient jdbc, @Autowired PasswordEncoder encoder) throws Exception {
-        var id = java.util.UUID.randomUUID();
+        UUID id = UUID.randomUUID();
         jdbc.sql("insert into members (id, email, password_hash, role) values (?, ?, ?, ?)")
                 .params(id, "existing@example.org", encoder.encode("existing-password"), "EMPLOYER").update();
 
-        var login = post("auth/login", "application/x-www-form-urlencoded",
+        HttpResponse<String> login = post("auth/login", "application/x-www-form-urlencoded",
                 "email=existing%40example.org&password=existing-password", get("auth/csrf").body());
         assertThat(login.statusCode()).isEqualTo(204);
         assertThat(get("auth/me").body()).contains(id.toString(), "EMPLOYER");
@@ -25,7 +27,7 @@ class AccountHttpTests extends HttpTestSupport {
 
     @Test
     void signupAndLoginEstablishAnAuthenticatedSession() throws Exception {
-        var csrf = get("auth/csrf");
+        HttpResponse<String> csrf = get("auth/csrf");
         assertThat(csrf.statusCode()).isEqualTo(200);
         String token = csrf.body();
         assertError(post("members", "application/json", "{}", ""), 403, "ACCESS_DENIED");

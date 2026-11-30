@@ -1,5 +1,6 @@
 package com.example.sitetoday.account.infrastructure.oauth;
 
+import com.example.sitetoday.account.application.SocialMemberResult;
 import com.example.sitetoday.account.application.SocialAccountService;
 import java.util.*;
 import com.example.sitetoday.account.domain.SocialIdentity;
@@ -21,10 +22,10 @@ public class SocialOAuth2UserService implements OAuth2UserService<OAuth2UserRequ
     @Override
     public OAuth2User loadUser(OAuth2UserRequest request) {
         String registration = request.getClientRegistration().getRegistrationId();
-        var extractor = extractors.stream().filter(candidate -> candidate.registrationId().equals(registration))
+        SocialIdentityExtractor extractor = extractors.stream().filter(candidate -> candidate.registrationId().equals(registration))
                 .findFirst().orElseThrow(() -> new OAuth2AuthenticationException(new OAuth2Error("unsupported_provider")));
-        var identity = new SocialIdentity(registration, extractor.extractSubject(provider.loadUser(request).getAttributes()));
-        var member = accounts.find(identity).orElseThrow(() -> new SocialSignupRequired(identity));
+        SocialIdentity identity = new SocialIdentity(registration, extractor.extractSubject(provider.loadUser(request).getAttributes()));
+        SocialMemberResult member = accounts.find(identity).orElseThrow(() -> new SocialSignupRequired(identity));
         return new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_" + member.role().name())),
                 Map.of("memberId", member.id().toString()), "memberId");
     }
