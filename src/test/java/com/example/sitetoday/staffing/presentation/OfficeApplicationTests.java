@@ -1,6 +1,7 @@
 package com.example.sitetoday.staffing.presentation;
 
 import com.example.sitetoday.support.HttpTestSupport;
+import java.util.List;
 import java.util.UUID;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,10 @@ class OfficeApplicationTests extends HttpTestSupport {
         String application = """
                 {"officeName":"원주인력","businessNumber":"1234567890","contact":"010-1234-5678"}
                 """;
+        for (String invalidContact : List.of("-------", "   1   ", "123-456")) {
+            String invalidApplication = application.replace("010-1234-5678", invalidContact);
+            assertError(post("office-applications", "application/json", invalidApplication, token), 400, "INVALID_REQUEST");
+        }
         assertThat(post("office-applications", "application/json", application, token).statusCode()).isEqualTo(201);
         assertError(post("office-applications", "application/json", application, token), 409, "APPLICATION_CONFLICT");
         UUID applicant = UUID.fromString(jsonBody(get("auth/me"), 200).path("memberId").asString());

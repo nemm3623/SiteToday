@@ -1,4 +1,4 @@
-package com.example.sitetoday.common.config;
+package com.example.sitetoday.account.infrastructure.oauth.config;
 
 import com.example.sitetoday.account.domain.AccountErrorCode;
 import com.example.sitetoday.account.infrastructure.oauth.*;
