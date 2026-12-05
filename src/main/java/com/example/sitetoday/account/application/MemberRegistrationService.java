@@ -16,7 +16,7 @@ public class MemberRegistrationService {
     private final PasswordEncoder encoder;
 
     public RegisterMemberResult register(RegisterMemberCommand command) {
-        if (command.role() == Member.Role.OFFICE) {
+        if (!command.role().permitsSignup()) {
             throw new BusinessException(AccountErrorCode.OFFICE_REGISTRATION_RESTRICTED);
         }
         Member member = new Member(UUID.randomUUID(), Member.normalizeEmail(command.email()),
