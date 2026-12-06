@@ -1,7 +1,7 @@
 package com.example.sitetoday.account.presentation;
 
 import com.example.sitetoday.account.application.SocialAccountService;
-import com.example.sitetoday.account.application.SocialMemberResult;
+import com.example.sitetoday.account.application.result.SocialMemberResult;
 import com.example.sitetoday.account.presentation.dto.SocialSignupRequest;
 import com.example.sitetoday.account.infrastructure.oauth.PendingSocialSignup;
 import com.example.sitetoday.common.exception.BusinessException;

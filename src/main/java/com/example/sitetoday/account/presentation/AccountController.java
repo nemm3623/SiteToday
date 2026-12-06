@@ -4,7 +4,7 @@ import com.example.sitetoday.account.application.MemberRegistrationService;
 import com.example.sitetoday.account.presentation.dto.CurrentMemberResponse;
 import com.example.sitetoday.account.presentation.dto.SignupRequest;
 import com.example.sitetoday.account.presentation.dto.SignupResponse;
-import com.example.sitetoday.account.application.RegisterMemberCommand;
+import com.example.sitetoday.account.application.command.RegisterMemberCommand;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

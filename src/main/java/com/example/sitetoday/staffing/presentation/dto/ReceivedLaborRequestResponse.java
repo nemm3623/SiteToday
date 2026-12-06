@@ -1,6 +1,6 @@
 package com.example.sitetoday.staffing.presentation.dto;
 
-import com.example.sitetoday.staffing.application.ReceivedLaborRequestResult;
+import com.example.sitetoday.staffing.application.result.ReceivedLaborRequestResult;
 import java.time.LocalDateTime;
 import java.util.UUID;
 

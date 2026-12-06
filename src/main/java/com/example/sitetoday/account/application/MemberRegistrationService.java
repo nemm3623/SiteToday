@@ -1,5 +1,7 @@
 package com.example.sitetoday.account.application;
 
+import com.example.sitetoday.account.application.command.RegisterMemberCommand;
+import com.example.sitetoday.account.application.result.RegisterMemberResult;
 import java.util.UUID;
 import com.example.sitetoday.account.domain.AccountErrorCode;
 import com.example.sitetoday.common.exception.BusinessException;

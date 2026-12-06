@@ -1,6 +1,6 @@
 package com.example.sitetoday.staffing.presentation.dto;
 
-import com.example.sitetoday.staffing.application.RegisterLaborRequestCommand;
+import com.example.sitetoday.staffing.application.command.RegisterLaborRequestCommand;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import jakarta.validation.constraints.*;

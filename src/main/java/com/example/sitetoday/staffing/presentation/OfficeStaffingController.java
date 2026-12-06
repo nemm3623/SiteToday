@@ -1,7 +1,7 @@
 package com.example.sitetoday.staffing.presentation;
 
 import com.example.sitetoday.staffing.application.OfficeStaffingService;
-import com.example.sitetoday.staffing.application.PublishJobPostingCommand;
+import com.example.sitetoday.staffing.application.command.PublishJobPostingCommand;
 import com.example.sitetoday.staffing.presentation.dto.PublishJobPostingRequest;
 import com.example.sitetoday.staffing.presentation.dto.PublishJobPostingResponse;
 import com.example.sitetoday.staffing.presentation.dto.ReceivedLaborRequestResponse;

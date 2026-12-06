@@ -1,6 +1,6 @@
 package com.example.sitetoday.staffing.presentation.dto;
 
-import com.example.sitetoday.staffing.application.PublishJobPostingCommand;
+import com.example.sitetoday.staffing.application.command.PublishJobPostingCommand;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;

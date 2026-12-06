@@ -1,4 +1,4 @@
-package com.example.sitetoday.staffing.application;
+package com.example.sitetoday.staffing.application.command;
 
 import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.common.exception.CommonErrorCode;
