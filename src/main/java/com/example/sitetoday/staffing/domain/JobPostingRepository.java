@@ -1,5 +1,7 @@
 package com.example.sitetoday.staffing.domain;
 
+import java.util.UUID;
+
 public interface JobPostingRepository {
-    void insert(JobPosting posting);
+    UUID insert(JobPosting posting);
 }

@@ -8,7 +8,7 @@ import java.util.UUID;
 public record LaborRequest(UUID id, UUID officeId, UUID employerId, LocalDateTime startsAt,
                            LocalDateTime endsAt, String workDescription, int workerCount, long dailyWage, String siteAddress) {
     public LaborRequest {
-        if (id == null || officeId == null || employerId == null || startsAt == null || endsAt == null
+        if (officeId == null || employerId == null || startsAt == null || endsAt == null
                 || !endsAt.isAfter(startsAt) || workDescription == null || workDescription.isBlank()
                 || workerCount < 1 || dailyWage < 1
                 || (siteAddress != null && (siteAddress.isBlank() || siteAddress.length() > 255))) {

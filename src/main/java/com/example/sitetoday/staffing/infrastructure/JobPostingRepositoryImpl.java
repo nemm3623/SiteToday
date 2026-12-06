@@ -5,26 +5,27 @@ import com.example.sitetoday.staffing.domain.JobPosting;
 import com.example.sitetoday.staffing.domain.JobPostingRepository;
 import com.example.sitetoday.staffing.domain.StaffingErrorCode;
 import com.example.sitetoday.staffing.infrastructure.entity.JobPostingEntity;
-import jakarta.persistence.EntityManager;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
 class JobPostingRepositoryImpl implements JobPostingRepository {
-    private final EntityManager entities;
+    private final JobPostingJpaRepository postings;
 
     @Override
-    public void insert(JobPosting posting) {
+    public UUID insert(JobPosting posting) {
         try {
-            entities.persist(new JobPostingEntity(posting));
-            entities.flush();
-        } catch (ConstraintViolationException violation) {
-            if (violation.getKind() == ConstraintViolationException.ConstraintKind.UNIQUE) {
-                throw new BusinessException(StaffingErrorCode.JOB_POSTING_CONFLICT, violation);
+            return postings.saveAndFlush(new JobPostingEntity(posting)).id();
+        } catch (DataIntegrityViolationException exception) {
+            if (exception.getCause() instanceof ConstraintViolationException violation
+                    && violation.getKind() == ConstraintViolationException.ConstraintKind.UNIQUE) {
+                throw new BusinessException(StaffingErrorCode.JOB_POSTING_CONFLICT, exception);
             }
-            throw violation;
+            throw exception;
         }
     }
 }

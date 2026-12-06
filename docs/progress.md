@@ -133,3 +133,4 @@
 - `POST /api/office/labor-requests/{requestId}/postings`는 `assignmentDeadline`과 선택 값인 `pickupAddress`, `pickupAt`을 받아 201과 `postingId`를 반환한다. 픽업 정보는 두 값을 함께 보내고 집결 시각은 마감 이후, 근무 시작 이전이어야 한다. 배정 마감도 근무 시작 이전이어야 한다. 시각은 기존 요청과 같은 현지 시각 형식이다.
 - 공고는 인력 요청을 참조하며 요청당 공고 한 건을 DB 고유 제약으로 보장한다. 중복 게시에는 409 `JOB_POSTING_CONFLICT`를 반환한다.
 - 공통 `JpaInsert`를 제거했다. 용역소 신청과 승인 저장소에서 각각 INSERT와 flush를 수행하고 고유 제약 충돌을 기존 신청 오류로 변환한다.
+- 인력 요청과 공고의 UUID는 JPA가 신규 저장 시 생성한다. 저장소 구현체는 각각 Spring Data JPA의 `save()`, `saveAndFlush()`에 위임하고 생성된 ID를 서비스에 반환한다. 받은 요청 조회는 Spring Data JPA 쿼리로 처리한다.

@@ -8,7 +8,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "labor_requests")
 public class LaborRequestEntity {
-    @Id private UUID id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
     private UUID officeId;
     private UUID employerId;
     private LocalDateTime startsAt;
@@ -22,7 +24,6 @@ public class LaborRequestEntity {
     protected LaborRequestEntity() {}
 
     public LaborRequestEntity(LaborRequest request) {
-        id = request.id();
         officeId = request.officeId();
         employerId = request.employerId();
         startsAt = request.startsAt();
@@ -36,5 +37,9 @@ public class LaborRequestEntity {
     public LaborRequest toDomain() {
         return new LaborRequest(id, officeId, employerId, startsAt, endsAt, workDescription,
                 workerCount, dailyWage, siteAddress);
+    }
+
+    public UUID id() {
+        return id;
     }
 }

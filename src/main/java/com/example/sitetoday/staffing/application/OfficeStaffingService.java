@@ -35,8 +35,7 @@ public class OfficeStaffingService {
         LaborRequest request = receivedRequest(command.officeMemberId(), command.laborRequestId());
         JobPosting posting = JobPosting.publish(request, command.assignmentDeadline(), command.pickupAddress(),
                 command.pickupAt());
-        postings.insert(posting);
-        return new PublishJobPostingResult(posting.id());
+        return new PublishJobPostingResult(postings.insert(posting));
     }
 
     private LaborRequest receivedRequest(UUID officeMemberId, UUID requestId) {

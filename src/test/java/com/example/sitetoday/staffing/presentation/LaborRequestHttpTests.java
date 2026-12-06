@@ -118,6 +118,7 @@ class LaborRequestHttpTests extends HttpTestSupport {
         assertError(post(path, "application/json",
                 "{\"assignmentDeadline\":\"2026-12-01T21:00\",\"pickupAt\":\"2026-12-01T21:30\"}", token),
                 400, "INVALID_REQUEST");
+        UUID postingId;
         try (ExecutorService callers = Executors.newFixedThreadPool(2)) {
             CyclicBarrier start = new CyclicBarrier(2);
             Callable<HttpResponse<String>> publish = () -> {
@@ -128,11 +129,14 @@ class LaborRequestHttpTests extends HttpTestSupport {
             Future<HttpResponse<String>> second = callers.submit(publish);
             List<HttpResponse<String>> responses = List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS));
             assertThat(responses).extracting(HttpResponse::statusCode).containsExactlyInAnyOrder(201, 409);
+            HttpResponse<String> created = responses.stream()
+                    .filter(response -> response.statusCode() == 201).findFirst().orElseThrow();
+            postingId = UUID.fromString(jsonBody(created, 201).path("postingId").asString());
             assertError(responses.stream().filter(response -> response.statusCode() == 409).findFirst().orElseThrow(),
                     409, "JOB_POSTING_CONFLICT");
         }
-        assertThat(jdbc.sql("select count(*) from job_postings where labor_request_id = ?")
-                .param(UUID.fromString(own)).query(Integer.class).single()).isOne();
+        assertThat(jdbc.sql("select id from job_postings where labor_request_id = ?")
+                .param(UUID.fromString(own)).query(UUID.class).list()).containsExactly(postingId);
     }
 
     @Test

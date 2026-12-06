@@ -7,5 +7,5 @@ import java.util.UUID;
 public interface LaborRequestRepository {
     List<LaborRequest> findAllReceivedBy(UUID officeMemberId);
     Optional<LaborRequest> findReceivedBy(UUID requestId, UUID officeMemberId);
-    void save(LaborRequest request);
+    UUID insert(LaborRequest request);
 }
