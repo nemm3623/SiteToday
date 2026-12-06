@@ -21,7 +21,7 @@ class AccountController {
     @PostMapping("/members")
     @ResponseStatus(HttpStatus.CREATED)
     SignupResponse register(@RequestBody @Valid SignupRequest request) {
-        RegisterMemberCommand command = new RegisterMemberCommand(request.email(), request.password(), request.role());
+        RegisterMemberCommand command = request.toCommand();
         return new SignupResponse(service.register(command).memberId());
     }
 

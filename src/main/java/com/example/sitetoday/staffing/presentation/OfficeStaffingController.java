@@ -33,8 +33,7 @@ class OfficeStaffingController {
     @ResponseStatus(HttpStatus.CREATED)
     PublishJobPostingResponse publish(@PathVariable UUID requestId, @Valid @RequestBody PublishJobPostingRequest body,
                                       Principal user) {
-        PublishJobPostingCommand command = new PublishJobPostingCommand(UUID.fromString(user.getName()), requestId,
-                body.assignmentDeadline(), body.pickupAddress(), body.pickupAt());
+        PublishJobPostingCommand command = body.toCommand(UUID.fromString(user.getName()), requestId);
         return new PublishJobPostingResponse(service.publish(command).postingId());
     }
 }

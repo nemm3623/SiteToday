@@ -31,8 +31,7 @@ class EmployerStaffingController {
     @PostMapping("/{officeId}/labor-requests")
     @ResponseStatus(HttpStatus.CREATED)
     RegisterLaborResponse register(@PathVariable UUID officeId, @Valid @RequestBody RegisterLaborRequest body, Principal user) {
-        RegisterLaborRequestCommand command = new RegisterLaborRequestCommand(UUID.fromString(user.getName()), officeId,
-                body.startsAt(), body.endsAt(), body.workDescription(), body.workerCount(), body.dailyWage(), body.siteAddress());
+        RegisterLaborRequestCommand command = body.toCommand(UUID.fromString(user.getName()), officeId);
         return new RegisterLaborResponse(service.register(command).requestId());
     }
 }
