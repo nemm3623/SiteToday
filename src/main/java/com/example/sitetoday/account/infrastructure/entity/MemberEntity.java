@@ -1,4 +1,4 @@
-package com.example.sitetoday.account.infrastructure;
+package com.example.sitetoday.account.infrastructure.entity;
 
 import com.example.sitetoday.account.domain.Member;
 import jakarta.persistence.Column;
@@ -13,7 +13,7 @@ import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "members")
-class MemberEntity {
+public class MemberEntity {
     @Id
     private UUID id;
 
@@ -30,14 +30,14 @@ class MemberEntity {
 
     protected MemberEntity() { }
 
-    MemberEntity(Member member) {
+    public MemberEntity(Member member) {
         id = member.id();
         email = member.email();
         passwordHash = member.passwordHash();
         role = member.role();
     }
 
-    Member toDomain() {
+    public Member toDomain() {
         return new Member(id, email, passwordHash, role);
     }
 }

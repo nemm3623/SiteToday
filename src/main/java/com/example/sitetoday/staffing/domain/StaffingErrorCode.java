@@ -3,6 +3,9 @@ package com.example.sitetoday.staffing.domain;
 import com.example.sitetoday.common.exception.ErrorCode;
 
 public enum StaffingErrorCode implements ErrorCode {
+    LABOR_REQUEST_NOT_FOUND(Category.NOT_FOUND, "인력 요청을 찾을 수 없습니다."),
+    LABOR_REQUEST_ADDRESS_REQUIRED(Category.CONFLICT, "현장 주소가 있는 인력 요청이 필요합니다."),
+    JOB_POSTING_CONFLICT(Category.CONFLICT, "이미 공고가 게시된 인력 요청입니다."),
     OFFICE_NOT_FOUND(Category.NOT_FOUND, "사무소를 찾을 수 없습니다."),
     APPLICATION_NOT_FOUND(Category.NOT_FOUND, "신청을 찾을 수 없습니다."),
     APPLICATION_CONFLICT(Category.CONFLICT, "이미 처리되었거나 중복된 신청입니다.");

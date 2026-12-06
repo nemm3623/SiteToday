@@ -1,4 +1,4 @@
-package com.example.sitetoday.staffing.infrastructure;
+package com.example.sitetoday.staffing.infrastructure.entity;
 
 import com.example.sitetoday.staffing.domain.LaborRequest;
 import jakarta.persistence.*;
@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "labor_requests")
-class LaborRequestEntity {
+public class LaborRequestEntity {
     @Id private UUID id;
     private UUID officeId;
     private UUID employerId;
@@ -17,9 +17,11 @@ class LaborRequestEntity {
     private int workerCount;
     private long dailyWage;
 
+    private String siteAddress;
+
     protected LaborRequestEntity() {}
 
-    LaborRequestEntity(LaborRequest request) {
+    public LaborRequestEntity(LaborRequest request) {
         id = request.id();
         officeId = request.officeId();
         employerId = request.employerId();
@@ -28,5 +30,11 @@ class LaborRequestEntity {
         workDescription = request.workDescription();
         workerCount = request.workerCount();
         dailyWage = request.dailyWage();
+        siteAddress = request.siteAddress();
+    }
+
+    public LaborRequest toDomain() {
+        return new LaborRequest(id, officeId, employerId, startsAt, endsAt, workDescription,
+                workerCount, dailyWage, siteAddress);
     }
 }

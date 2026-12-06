@@ -29,6 +29,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/members").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/office-applications").hasRole("OFFICE_APPLICANT")
+                        .requestMatchers("/api/office/**").hasRole("OFFICE")
                         .requestMatchers("/api/offices", "/api/offices/**").hasRole("EMPLOYER")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors

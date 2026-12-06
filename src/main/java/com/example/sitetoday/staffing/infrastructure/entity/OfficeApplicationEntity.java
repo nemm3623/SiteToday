@@ -1,4 +1,4 @@
-package com.example.sitetoday.staffing.infrastructure;
+package com.example.sitetoday.staffing.infrastructure.entity;
 
 import com.example.sitetoday.staffing.domain.OfficeApplication;
 import jakarta.persistence.*;
@@ -6,7 +6,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "office_applications")
-class OfficeApplicationEntity {
+public class OfficeApplicationEntity {
     @Id private UUID memberId;
     private String officeName;
     private String businessNumber;
@@ -15,7 +15,7 @@ class OfficeApplicationEntity {
 
     protected OfficeApplicationEntity() {}
 
-    OfficeApplicationEntity(OfficeApplication application) {
+    public OfficeApplicationEntity(OfficeApplication application) {
         memberId = application.memberId();
         officeName = application.officeName();
         businessNumber = application.businessNumber();
@@ -23,7 +23,7 @@ class OfficeApplicationEntity {
         status = application.status();
     }
 
-    OfficeApplication toDomain() {
+    public OfficeApplication toDomain() {
         return new OfficeApplication(memberId, officeName, businessNumber, contact, status);
     }
 }

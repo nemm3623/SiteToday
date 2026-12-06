@@ -25,7 +25,7 @@ public class EmployerStaffingService {
     @Transactional
     public RegisterLaborRequestResult register(RegisterLaborRequestCommand command) {
         LaborRequest request = new LaborRequest(UUID.randomUUID(), command.officeId(), command.employerId(), command.startsAt(),
-                command.endsAt(), command.workDescription(), command.workerCount(), command.dailyWage());
+                command.endsAt(), command.workDescription(), command.workerCount(), command.dailyWage(), command.siteAddress());
         if (!offices.exists(request.officeId())) {
             throw new BusinessException(StaffingErrorCode.OFFICE_NOT_FOUND);
         }

@@ -60,3 +60,15 @@ where not exists (
     select 1 from social_accounts s where s.provider = 'kakao'
       and s.subject = cast(k.kakao_id as varchar) and s.member_id = k.member_id
 );
+
+alter table labor_requests add column if not exists site_address varchar(255);
+
+create table if not exists job_postings (
+    id uuid primary key,
+    labor_request_id uuid not null unique references labor_requests(id),
+    assignment_deadline timestamp(9) not null,
+    pickup_address varchar(255),
+    pickup_at timestamp(9),
+    check ((pickup_address is null and pickup_at is null)
+        or (pickup_address is not null and pickup_at is not null))
+);
