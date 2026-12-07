@@ -72,3 +72,11 @@ create table if not exists job_postings (
     check ((pickup_address is null and pickup_at is null)
         or (pickup_address is not null and pickup_at is not null))
 );
+
+create table if not exists job_applications (
+    id uuid primary key,
+    posting_id uuid not null references job_postings(id),
+    worker_id uuid not null references members(id),
+    arrival_method varchar(16) not null check (arrival_method in ('DIRECT', 'PICKUP')),
+    constraint uq_job_application_posting_worker unique (posting_id, worker_id)
+);
