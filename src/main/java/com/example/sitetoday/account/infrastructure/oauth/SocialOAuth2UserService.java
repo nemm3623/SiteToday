@@ -1,6 +1,6 @@
 package com.example.sitetoday.account.infrastructure.oauth;
 
-import com.example.sitetoday.account.application.result.SocialMemberResult;
+import com.example.sitetoday.account.application.SocialMemberResult;
 import com.example.sitetoday.account.application.SocialAccountService;
 import java.util.*;
 import com.example.sitetoday.account.domain.SocialIdentity;

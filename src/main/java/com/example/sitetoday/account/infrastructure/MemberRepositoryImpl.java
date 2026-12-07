@@ -1,6 +1,5 @@
 package com.example.sitetoday.account.infrastructure;
 
-import com.example.sitetoday.account.infrastructure.entity.MemberEntity;
 import java.util.UUID;
 import com.example.sitetoday.account.domain.AccountErrorCode;
 import com.example.sitetoday.common.exception.BusinessException;

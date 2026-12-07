@@ -1,7 +1,6 @@
 package com.example.sitetoday.account.infrastructure;
 
 import com.example.sitetoday.account.domain.Member;
-import com.example.sitetoday.account.infrastructure.entity.MemberEntity;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
 import java.util.Optional;

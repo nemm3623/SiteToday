@@ -1,11 +1,11 @@
-package com.example.sitetoday.account.infrastructure.entity;
+package com.example.sitetoday.account.infrastructure;
 
 import com.example.sitetoday.account.domain.SocialIdentity;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "social_accounts")
-public class SocialAccountEntity {
+class SocialAccountEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -18,7 +18,7 @@ public class SocialAccountEntity {
 
     protected SocialAccountEntity() {}
 
-    public SocialAccountEntity(SocialIdentity identity, MemberEntity member) {
+    SocialAccountEntity(SocialIdentity identity, MemberEntity member) {
         provider = identity.provider();
         subject = identity.subject();
         this.member = member;

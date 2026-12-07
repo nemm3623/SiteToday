@@ -1,6 +1,5 @@
 package com.example.sitetoday.account.application;
 
-import com.example.sitetoday.account.application.result.SocialMemberResult;
 import com.example.sitetoday.account.domain.Member.Role;
 import com.example.sitetoday.account.domain.SocialIdentity;
 import com.example.sitetoday.common.exception.BusinessException;

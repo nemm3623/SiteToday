@@ -4,8 +4,6 @@ import com.example.sitetoday.account.domain.AccountErrorCode;
 import com.example.sitetoday.account.domain.Member;
 import com.example.sitetoday.account.domain.SocialAccountRepository;
 import com.example.sitetoday.account.domain.SocialIdentity;
-import com.example.sitetoday.account.infrastructure.entity.MemberEntity;
-import com.example.sitetoday.account.infrastructure.entity.SocialAccountEntity;
 import com.example.sitetoday.common.exception.BusinessException;
 import java.util.Optional;
 import java.util.UUID;

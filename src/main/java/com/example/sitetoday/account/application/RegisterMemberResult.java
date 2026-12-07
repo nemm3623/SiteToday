@@ -1,4 +1,4 @@
-package com.example.sitetoday.account.application.result;
+package com.example.sitetoday.account.application;
 
 import java.util.UUID;
 

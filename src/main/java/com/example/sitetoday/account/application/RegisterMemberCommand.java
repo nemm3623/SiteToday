@@ -1,4 +1,4 @@
-package com.example.sitetoday.account.application.command;
+package com.example.sitetoday.account.application;
 
 import com.example.sitetoday.account.domain.Member;
 import java.util.Objects;
