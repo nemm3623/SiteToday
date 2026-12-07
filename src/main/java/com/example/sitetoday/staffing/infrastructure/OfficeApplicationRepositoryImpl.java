@@ -1,6 +1,9 @@
 package com.example.sitetoday.staffing.infrastructure;
 
-import com.example.sitetoday.common.infrastructure.JpaInsert;
+import com.example.sitetoday.common.exception.BusinessException;
+import com.example.sitetoday.staffing.infrastructure.entity.OfficeApplicationEntity;
+import jakarta.persistence.EntityManager;
+import org.hibernate.exception.ConstraintViolationException;
 import com.example.sitetoday.staffing.domain.*;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
@@ -10,10 +13,18 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 class OfficeApplicationRepositoryImpl implements OfficeApplicationRepository {
     private final OfficeApplicationJpaRepository applications;
-    private final JpaInsert inserts;
+    private final EntityManager entities;
 
     public void insert(OfficeApplication application) {
-        inserts.insert(new OfficeApplicationEntity(application), StaffingErrorCode.APPLICATION_CONFLICT);
+        try {
+            entities.persist(new OfficeApplicationEntity(application));
+            entities.flush();
+        } catch (ConstraintViolationException violation) {
+            if (violation.getKind() == ConstraintViolationException.ConstraintKind.UNIQUE) {
+                throw new BusinessException(StaffingErrorCode.APPLICATION_CONFLICT, violation);
+            }
+            throw violation;
+        }
     }
 
     public Optional<OfficeApplication> find(UUID memberId) {

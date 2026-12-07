@@ -1,7 +1,7 @@
 package com.example.sitetoday.staffing.presentation;
 
 import com.example.sitetoday.staffing.application.EmployerStaffingService;
-import com.example.sitetoday.staffing.application.RegisterLaborRequestCommand;
+import com.example.sitetoday.staffing.application.command.RegisterLaborRequestCommand;
 import com.example.sitetoday.staffing.presentation.dto.OfficeSummaryResponse;
 import com.example.sitetoday.staffing.presentation.dto.RegisterLaborRequest;
 import com.example.sitetoday.staffing.presentation.dto.RegisterLaborResponse;
@@ -31,8 +31,7 @@ class EmployerStaffingController {
     @PostMapping("/{officeId}/labor-requests")
     @ResponseStatus(HttpStatus.CREATED)
     RegisterLaborResponse register(@PathVariable UUID officeId, @Valid @RequestBody RegisterLaborRequest body, Principal user) {
-        RegisterLaborRequestCommand command = new RegisterLaborRequestCommand(UUID.fromString(user.getName()), officeId,
-                body.startsAt(), body.endsAt(), body.workDescription(), body.workerCount(), body.dailyWage());
+        RegisterLaborRequestCommand command = body.toCommand(UUID.fromString(user.getName()), officeId);
         return new RegisterLaborResponse(service.register(command).requestId());
     }
 }

@@ -1,6 +1,9 @@
 package com.example.sitetoday.staffing.application;
 
 import com.example.sitetoday.common.exception.BusinessException;
+import com.example.sitetoday.staffing.application.command.RegisterLaborRequestCommand;
+import com.example.sitetoday.staffing.application.result.OfficeSummaryResult;
+import com.example.sitetoday.staffing.application.result.RegisterLaborRequestResult;
 import com.example.sitetoday.staffing.domain.*;
 import java.util.List;
 import java.util.UUID;
@@ -24,12 +27,11 @@ public class EmployerStaffingService {
 
     @Transactional
     public RegisterLaborRequestResult register(RegisterLaborRequestCommand command) {
-        LaborRequest request = new LaborRequest(UUID.randomUUID(), command.officeId(), command.employerId(), command.startsAt(),
-                command.endsAt(), command.workDescription(), command.workerCount(), command.dailyWage());
+        LaborRequest request = new LaborRequest(null, command.officeId(), command.employerId(), command.startsAt(),
+                command.endsAt(), command.workDescription(), command.workerCount(), command.dailyWage(), command.siteAddress());
         if (!offices.exists(request.officeId())) {
             throw new BusinessException(StaffingErrorCode.OFFICE_NOT_FOUND);
         }
-        requests.save(request);
-        return new RegisterLaborRequestResult(request.id());
+        return new RegisterLaborRequestResult(requests.insert(request));
     }
 }

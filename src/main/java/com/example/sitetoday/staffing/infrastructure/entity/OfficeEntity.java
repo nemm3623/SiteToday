@@ -1,4 +1,4 @@
-package com.example.sitetoday.staffing.infrastructure;
+package com.example.sitetoday.staffing.infrastructure.entity;
 
 import com.example.sitetoday.staffing.domain.Office;
 import com.example.sitetoday.staffing.domain.OfficeApplication;
@@ -7,7 +7,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "offices")
-class OfficeEntity {
+public class OfficeEntity {
     @Id private UUID id;
     @Column(name = "member_id", nullable = false, unique = true)
     private UUID memberId;
@@ -15,7 +15,7 @@ class OfficeEntity {
 
     private String businessNumber;
 
-    OfficeEntity(OfficeApplication application) {
+    public OfficeEntity(OfficeApplication application) {
         id = UUID.randomUUID();
         memberId = application.memberId();
         name = application.officeName();
@@ -24,7 +24,7 @@ class OfficeEntity {
 
     protected OfficeEntity() {}
 
-    Office toDomain() {
+    public Office toDomain() {
         return new Office(id, memberId, name);
     }
 }

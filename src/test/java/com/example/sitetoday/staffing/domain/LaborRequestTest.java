@@ -42,6 +42,6 @@ class LaborRequestTest {
 
     private LaborRequest laborRequest(LocalDateTime end, int count, long wage) {
         return new LaborRequest(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                START, end, "자재 정리", count, wage);
+                START, end, "자재 정리", count, wage, "원주시 중앙로 1");
     }
 }

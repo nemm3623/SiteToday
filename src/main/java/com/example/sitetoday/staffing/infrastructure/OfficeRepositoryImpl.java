@@ -4,7 +4,10 @@ import com.example.sitetoday.staffing.domain.Office;
 import com.example.sitetoday.staffing.domain.OfficeRepository;
 import com.example.sitetoday.staffing.domain.OfficeApplication;
 import com.example.sitetoday.staffing.domain.StaffingErrorCode;
-import com.example.sitetoday.common.infrastructure.JpaInsert;
+import com.example.sitetoday.common.exception.BusinessException;
+import com.example.sitetoday.staffing.infrastructure.entity.OfficeEntity;
+import jakarta.persistence.EntityManager;
+import org.hibernate.exception.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import java.util.List;
 import java.util.UUID;
@@ -15,10 +18,18 @@ import org.springframework.stereotype.Repository;
 class OfficeRepositoryImpl implements OfficeRepository {
     private final OfficeJpaRepository offices;
 
-    private final JpaInsert inserts;
+    private final EntityManager entities;
 
     public void createApproved(OfficeApplication application) {
-        inserts.insert(new OfficeEntity(application), StaffingErrorCode.APPLICATION_CONFLICT);
+        try {
+            entities.persist(new OfficeEntity(application));
+            entities.flush();
+        } catch (ConstraintViolationException violation) {
+            if (violation.getKind() == ConstraintViolationException.ConstraintKind.UNIQUE) {
+                throw new BusinessException(StaffingErrorCode.APPLICATION_CONFLICT, violation);
+            }
+            throw violation;
+        }
     }
 
     public List<Office> findAll() {

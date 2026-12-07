@@ -125,3 +125,12 @@
 - 연락처는 전체 24자 이내이며 숫자가 7개 이상이어야 한다. 공백, 하이픈, 괄호, 더하기 기호는 숫자 개수에서 제외한다. 조건을 충족하지 않으면 400 INVALID_REQUEST를 반환한다.
 
 - OAuth 로그인 필터 설정을 account 모듈 내부로 이동해 소셜 인증과 회원 처리의 의존 방향을 account → common으로 정리했다.
+
+### 용역소의 받은 인력 요청 조회와 공고 게시 (#7)
+
+- 고용주의 인력 요청 등록에 필수 `siteAddress`(최대 255자)를 추가했다. 기존 주소 없는 요청은 조회할 수 있으며 게시 시 409 `LABOR_REQUEST_ADDRESS_REQUIRED`를 반환한다.
+- 로그인한 `OFFICE` 회원은 `GET /api/office/labor-requests`와 `GET /api/office/labor-requests/{requestId}`로 자기 용역소에 도착한 요청만 볼 수 있다. 존재하지 않거나 다른 용역소의 요청은 상세 조회와 게시 시 404 `LABOR_REQUEST_NOT_FOUND`로 응답한다.
+- `POST /api/office/labor-requests/{requestId}/postings`는 `assignmentDeadline`과 선택 값인 `pickupAddress`, `pickupAt`을 받아 201과 `postingId`를 반환한다. 픽업 정보는 두 값을 함께 보내고 집결 시각은 마감 이후, 근무 시작 이전이어야 한다. 배정 마감도 근무 시작 이전이어야 한다. 시각은 기존 요청과 같은 현지 시각 형식이다.
+- 공고는 인력 요청을 참조하며 요청당 공고 한 건을 DB 고유 제약으로 보장한다. 중복 게시에는 409 `JOB_POSTING_CONFLICT`를 반환한다.
+- 공통 `JpaInsert`를 제거했다. 용역소 신청과 승인 저장소에서 각각 INSERT와 flush를 수행하고 고유 제약 충돌을 기존 신청 오류로 변환한다.
+- 인력 요청과 공고의 UUID는 JPA가 신규 저장 시 생성한다. 저장소 구현체는 각각 Spring Data JPA의 `save()`, `saveAndFlush()`에 위임하고 생성된 ID를 서비스에 반환한다. 받은 요청 조회는 Spring Data JPA 쿼리로 처리한다.
