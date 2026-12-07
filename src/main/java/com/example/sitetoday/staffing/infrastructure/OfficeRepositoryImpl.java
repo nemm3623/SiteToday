@@ -1,9 +1,9 @@
 package com.example.sitetoday.staffing.infrastructure;
 
 import com.example.sitetoday.staffing.domain.Office;
-import com.example.sitetoday.staffing.domain.OfficeRepository;
+import com.example.sitetoday.staffing.domain.repository.OfficeRepository;
 import com.example.sitetoday.staffing.domain.OfficeApplication;
-import com.example.sitetoday.staffing.domain.StaffingErrorCode;
+import com.example.sitetoday.staffing.domain.enums.StaffingErrorCode;
 import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.staffing.infrastructure.entity.OfficeEntity;
 import jakarta.persistence.EntityManager;

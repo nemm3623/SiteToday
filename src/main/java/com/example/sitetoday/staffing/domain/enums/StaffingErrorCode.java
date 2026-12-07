@@ -1,4 +1,4 @@
-package com.example.sitetoday.staffing.domain;
+package com.example.sitetoday.staffing.domain.enums;
 
 import com.example.sitetoday.common.exception.ErrorCode;
 

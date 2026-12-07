@@ -2,8 +2,8 @@ package com.example.sitetoday.staffing.infrastructure;
 
 import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.staffing.domain.JobPosting;
-import com.example.sitetoday.staffing.domain.JobPostingRepository;
-import com.example.sitetoday.staffing.domain.StaffingErrorCode;
+import com.example.sitetoday.staffing.domain.repository.JobPostingRepository;
+import com.example.sitetoday.staffing.domain.enums.StaffingErrorCode;
 import com.example.sitetoday.staffing.infrastructure.entity.JobPostingEntity;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

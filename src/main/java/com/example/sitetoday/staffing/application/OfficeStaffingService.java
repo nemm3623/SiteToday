@@ -5,10 +5,10 @@ import com.example.sitetoday.staffing.application.command.PublishJobPostingComma
 import com.example.sitetoday.staffing.application.result.PublishJobPostingResult;
 import com.example.sitetoday.staffing.application.result.ReceivedLaborRequestResult;
 import com.example.sitetoday.staffing.domain.JobPosting;
-import com.example.sitetoday.staffing.domain.JobPostingRepository;
+import com.example.sitetoday.staffing.domain.repository.JobPostingRepository;
 import com.example.sitetoday.staffing.domain.LaborRequest;
-import com.example.sitetoday.staffing.domain.LaborRequestRepository;
-import com.example.sitetoday.staffing.domain.StaffingErrorCode;
+import com.example.sitetoday.staffing.domain.repository.LaborRequestRepository;
+import com.example.sitetoday.staffing.domain.enums.StaffingErrorCode;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

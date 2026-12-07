@@ -1,7 +1,7 @@
 package com.example.sitetoday.staffing.infrastructure;
 
 import com.example.sitetoday.staffing.domain.LaborRequest;
-import com.example.sitetoday.staffing.domain.LaborRequestRepository;
+import com.example.sitetoday.staffing.domain.repository.LaborRequestRepository;
 import com.example.sitetoday.staffing.infrastructure.entity.LaborRequestEntity;
 import lombok.RequiredArgsConstructor;
 import java.util.List;
