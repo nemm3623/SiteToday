@@ -31,6 +31,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/office-applications").hasRole("OFFICE_APPLICANT")
                         .requestMatchers("/api/office/**").hasRole("OFFICE")
                         .requestMatchers("/api/offices", "/api/offices/**").hasRole("EMPLOYER")
+                        .requestMatchers("/api/worker/**").hasRole("WORKER")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((req, res, ex) -> writeError(mapper, res,

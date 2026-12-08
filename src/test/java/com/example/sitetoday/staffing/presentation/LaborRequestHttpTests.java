@@ -3,6 +3,7 @@ package com.example.sitetoday.staffing.presentation;
 import com.example.sitetoday.support.HttpTestSupport;
 import tools.jackson.databind.JsonNode;
 import java.net.http.HttpResponse;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -53,6 +54,7 @@ class LaborRequestHttpTests extends HttpTestSupport {
     @AfterEach
     void clearFixtures() {
         // The random-port server commits on its own thread. This class owns its H2 database.
+        jdbc.sql("delete from job_applications").update();
         jdbc.sql("delete from job_postings").update();
         jdbc.sql("delete from labor_requests").update();
         jdbc.sql("delete from offices").update();
@@ -207,6 +209,81 @@ class LaborRequestHttpTests extends HttpTestSupport {
         assertError(get("offices"), 403, "ACCESS_DENIED");
         assertError(post(path, "application/json", VALID_REQUEST, get("auth/csrf").body()),
                 403, "ACCESS_DENIED");
+    }
+
+    @Test
+    void workerBrowsesAndAppliesToOverlappingPostings() throws Exception {
+        UUID worker = member("WORKER", "worker@example.org");
+        UUID employer = member("EMPLOYER", "employer@example.org");
+        UUID office = UUID.randomUUID();
+        addOffice(office, member("OFFICE", "office@example.org"), "원주인력");
+        LocalDateTime startsAt = LocalDateTime.of(2099, 1, 2, 8, 0);
+        UUID direct = seedPosting(office, employer, startsAt, startsAt.minusHours(2), false);
+        UUID pickup = seedPosting(office, employer, startsAt.plusMinutes(30), startsAt.minusHours(2), true);
+        seedPosting(office, employer, startsAt.plusDays(1), startsAt, false);
+        UUID closed = seedPosting(office, employer, startsAt, LocalDateTime.of(2000, 1, 1, 0, 0), false);
+
+        String collection = "worker/job-postings";
+        assertError(get(collection + "?date=2099-01-02"), 401, "AUTHENTICATION_REQUIRED");
+        login("employer@example.org");
+        assertError(get(collection + "?date=2099-01-02"), 403, "ACCESS_DENIED");
+        clearSession();
+        login("worker@example.org");
+        JsonNode list = jsonBody(get(collection + "?date=2099-01-02"), 200);
+        assertThat(list.size()).isEqualTo(3);
+        assertThat(list.get(2).path("postingId").asString()).isEqualTo(pickup.toString());
+        JsonNode detail = jsonBody(get(collection + "/" + pickup), 200);
+        assertThat(detail.path("siteAddress").asString()).isEqualTo("원주시 중앙로 1");
+        assertThat(detail.path("pickupAddress").asString()).isEqualTo("원주시 중앙로 2");
+        assertError(get(collection + "/" + UUID.randomUUID()), 404, "JOB_POSTING_NOT_FOUND");
+
+        String token = get("auth/csrf").body();
+        String pickupBody = "{\"arrivalMethod\":\"PICKUP\"}";
+        String directBody = "{\"arrivalMethod\":\"DIRECT\"}";
+        String directPath = collection + "/" + direct + "/applications";
+        assertError(post(directPath, "application/json", pickupBody, token), 409, "JOB_POSTING_PICKUP_UNAVAILABLE");
+        assertError(post(collection + "/" + closed + "/applications", "application/json", directBody, token),
+                409, "JOB_POSTING_APPLICATION_CLOSED");
+
+        try (ExecutorService callers = Executors.newFixedThreadPool(2)) {
+            CyclicBarrier start = new CyclicBarrier(2);
+            Callable<HttpResponse<String>> apply = () -> {
+                start.await(10, TimeUnit.SECONDS);
+                return post(directPath, "application/json", directBody, token);
+            };
+            Future<HttpResponse<String>> first = callers.submit(apply);
+            Future<HttpResponse<String>> second = callers.submit(apply);
+            List<HttpResponse<String>> responses = List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS));
+            assertThat(responses).extracting(HttpResponse::statusCode).containsExactlyInAnyOrder(201, 409);
+            for (HttpResponse<String> response : responses) {
+                if (response.statusCode() == 409) {
+                    assertError(response, 409, "JOB_APPLICATION_CONFLICT");
+                } else {
+                    assertThat(jsonBody(response, 201).path("applicationId").asString()).isNotBlank();
+                }
+            }
+        }
+        jsonBody(post(collection + "/" + pickup + "/applications", "application/json", pickupBody, token), 201);
+        assertThat(jdbc.sql("""
+                select arrival_method from job_applications where worker_id = ?
+                """).param(worker).query(String.class).list()).containsExactlyInAnyOrder("DIRECT", "PICKUP");
+    }
+
+    private UUID seedPosting(UUID office, UUID employer, LocalDateTime startsAt, LocalDateTime deadline,
+                             boolean pickup) {
+        UUID request = UUID.randomUUID();
+        jdbc.sql("""
+                insert into labor_requests (id, office_id, employer_id, starts_at, ends_at, work_description,
+                                            worker_count, daily_wage, site_address)
+                values (?, ?, ?, ?, ?, '자재 정리', 3, 120000, '원주시 중앙로 1')
+                """).params(request, office, employer, startsAt, startsAt.plusHours(8)).update();
+        UUID posting = UUID.randomUUID();
+        jdbc.sql("""
+                insert into job_postings (id, labor_request_id, assignment_deadline, pickup_address, pickup_at)
+                values (?, ?, ?, ?, ?)
+                """).params(posting, request, deadline, pickup ? "원주시 중앙로 2" : null,
+                pickup ? startsAt.minusHours(1) : null).update();
+        return posting;
     }
 
     private String prepareEmployerAndOffice() throws Exception {

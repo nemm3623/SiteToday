@@ -134,3 +134,10 @@
 - 공고는 인력 요청을 참조하며 요청당 공고 한 건을 DB 고유 제약으로 보장한다. 중복 게시에는 409 `JOB_POSTING_CONFLICT`를 반환한다.
 - 공통 `JpaInsert`를 제거했다. 용역소 신청과 승인 저장소에서 각각 INSERT와 flush를 수행하고 고유 제약 충돌을 기존 신청 오류로 변환한다.
 - 인력 요청과 공고의 UUID는 JPA가 신규 저장 시 생성한다. 저장소 구현체는 각각 Spring Data JPA의 `save()`, `saveAndFlush()`에 위임하고 생성된 ID를 서비스에 반환한다. 받은 요청 조회는 Spring Data JPA 쿼리로 처리한다.
+
+## 2026-12-07 · 근로자 공고 조회와 지원 (#9)
+
+- 로그인한 `WORKER` 회원은 `GET /api/worker/job-postings?date=YYYY-MM-DD`로 근무 **시작일** 기준 공고 목록을, `GET /api/worker/job-postings/{postingId}`로 한 건을 조회한다. 목록은 근무 시작 시각순이며 마감된 공고도 조회할 수 있다. 응답에는 용역소 이름, 근무 시간·내용·인원·일당, 현장 주소, 배정 마감 시각, 선택적인 픽업 주소·시각을 포함한다.
+- `POST /api/worker/job-postings/{postingId}/applications`에 `arrivalMethod`를 `DIRECT` 또는 `PICKUP`으로 보낸다. 세션과 로그인 후 받은 CSRF 토큰이 필요하다. 성공 시 201과 `applicationId`를 반환한다. 근로자 ID는 로그인 세션에서 가져온다.
+- 공고가 없으면 404 `JOB_POSTING_NOT_FOUND`를 반환한다. 배정 마감 시각부터는 409 `JOB_POSTING_APPLICATION_CLOSED`를 반환하며 마감 판정에는 한국 현지 시각을 사용한다. 픽업 미제공 공고에 픽업으로 지원하면 409 `JOB_POSTING_PICKUP_UNAVAILABLE`를 반환한다.
+- DB에서 공고와 근로자 ID의 조합을 고유하게 유지한다. 중복 지원은 409 `JOB_APPLICATION_CONFLICT`로 응답한다. 근무 시간이 겹치는 다른 공고에도 지원할 수 있다. 지원자 심사와 배정은 후속 작업이다.

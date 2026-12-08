@@ -1,10 +1,13 @@
 package com.example.sitetoday.staffing.application;
 
+import com.example.sitetoday.staffing.domain.enums.StaffingErrorCode;
 import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.staffing.application.command.RegisterLaborRequestCommand;
 import com.example.sitetoday.staffing.application.result.OfficeSummaryResult;
 import com.example.sitetoday.staffing.application.result.RegisterLaborRequestResult;
 import com.example.sitetoday.staffing.domain.*;
+import com.example.sitetoday.staffing.domain.repository.LaborRequestRepository;
+import com.example.sitetoday.staffing.domain.repository.OfficeRepository;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;

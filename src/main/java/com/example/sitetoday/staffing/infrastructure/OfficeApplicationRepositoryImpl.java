@@ -1,10 +1,12 @@
 package com.example.sitetoday.staffing.infrastructure;
 
+import com.example.sitetoday.staffing.domain.enums.StaffingErrorCode;
 import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.staffing.infrastructure.entity.OfficeApplicationEntity;
 import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
 import com.example.sitetoday.staffing.domain.*;
+import com.example.sitetoday.staffing.domain.repository.OfficeApplicationRepository;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;

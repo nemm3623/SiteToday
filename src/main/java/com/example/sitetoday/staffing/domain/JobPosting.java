@@ -1,5 +1,6 @@
 package com.example.sitetoday.staffing.domain;
 
+import com.example.sitetoday.staffing.domain.enums.StaffingErrorCode;
 import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.common.exception.CommonErrorCode;
 import java.time.LocalDateTime;

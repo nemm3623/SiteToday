@@ -1,8 +1,11 @@
 package com.example.sitetoday.staffing.application;
 
+import com.example.sitetoday.staffing.domain.enums.StaffingErrorCode;
 import com.example.sitetoday.account.domain.MemberRepository;
 import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.staffing.domain.*;
+import com.example.sitetoday.staffing.domain.repository.OfficeApplicationRepository;
+import com.example.sitetoday.staffing.domain.repository.OfficeRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
