@@ -16,6 +16,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -24,6 +27,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.datasource.url=jdbc:h2:mem:kakaologin")
+@Tag("integration")
+@Tag("http")
+@DisplayName("카카오 로그인 HTTP")
 class KakaoLoginTests extends HttpTestSupport {
     private static HttpServer provider;
 
@@ -32,12 +38,35 @@ class KakaoLoginTests extends HttpTestSupport {
         provider = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         provider.createContext("/token", exchange -> {
             String form = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String token = form.contains("code=link-code") ? "linked" : "first";
-            respond(exchange, "{\"access_token\":\"" + token + "\",\"token_type\":\"Bearer\",\"expires_in\":3600}");
+            String code = java.util.Arrays.stream(form.split("&"))
+                    .filter(field -> field.startsWith("code="))
+                    .findFirst().orElse("");
+            String token = switch (code) {
+                case "code=first" -> "first";
+                case "code=link-code" -> "linked";
+                case "code=office-role" -> "office-role";
+                case "code=other-provider" -> "other-provider";
+                default -> null;
+            };
+            if (token == null) {
+                respond(exchange, 400, "{\"error\":\"invalid_grant\"}");
+                return;
+            }
+            respond(exchange, 200, "{\"access_token\":\"" + token + "\",\"token_type\":\"Bearer\",\"expires_in\":3600}");
         });
         provider.createContext("/me", exchange -> {
             String bearer = exchange.getRequestHeaders().getFirst("Authorization");
-            respond(exchange, "Bearer linked".equals(bearer) ? "{\"id\":951,\"kakao_account\":{\"email\":\"link@example.org\"}}" : "{\"id\":812}");
+            if ("Bearer first".equals(bearer)) {
+                respond(exchange, 200, "{\"id\":812}");
+            } else if ("Bearer linked".equals(bearer)) {
+                respond(exchange, 200, "{\"id\":951,\"kakao_account\":{\"email\":\"link@example.org\"}}");
+            } else if ("Bearer office-role".equals(bearer)) {
+                respond(exchange, 200, "{\"id\":813}");
+            } else if ("Bearer other-provider".equals(bearer)) {
+                respond(exchange, 200, "{\"id\":814}");
+            } else {
+                respond(exchange, 401, "{\"error\":\"invalid_token\"}");
+            }
         });
         provider.start();
         String base = "http://127.0.0.1:" + provider.getAddress().getPort();
@@ -48,10 +77,10 @@ class KakaoLoginTests extends HttpTestSupport {
         settings.add("kakao.user-info-uri", () -> base + "/me");
     }
 
-    private static void respond(com.sun.net.httpserver.HttpExchange exchange, String json) throws IOException {
+    private static void respond(com.sun.net.httpserver.HttpExchange exchange, int status, String json) throws IOException {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json");
-        exchange.sendResponseHeaders(200, bytes.length);
+        exchange.sendResponseHeaders(status, bytes.length);
         try (OutputStream output = exchange.getResponseBody()) {
             output.write(bytes);
         }
@@ -72,61 +101,144 @@ class KakaoLoginTests extends HttpTestSupport {
         return location.getQueryParams().getFirst("state");
     }
 
-    @Test
-    void signupAndReturnWithSameProviderIdentity() throws Exception {
-        String callback = "auth/kakao/callback?code=first&state=" + start();
-        assertThat(jsonBody(get(callback), 200).path("status").asString()).isEqualTo("SIGNUP_REQUIRED");
-        assertError(post("auth/other/signup", "application/json", "{\"role\":\"WORKER\"}", get("auth/csrf").body()),
-                401, "SOCIAL_AUTH_FAILED");
-        assertError(get("auth/me"), 401, "AUTHENTICATION_REQUIRED");
-        assertThat(post("auth/kakao/signup", "application/json", "{\"role\":\"OFFICE\"}", get("auth/csrf").body()).statusCode()).isEqualTo(403);
-        assertThat(post("auth/kakao/signup", "application/json", "{\"role\":\"OFFICE_APPLICANT\"}", get("auth/csrf").body()).statusCode()).isEqualTo(201);
-        UUID member = currentMemberId("OFFICE_APPLICANT");
-        clearSession();
-        assertThat(get("auth/me").statusCode()).isEqualTo(401);
-        assertThat(get(callback).statusCode()).isEqualTo(401);
-        assertThat(get("auth/kakao/callback?code=first&state=" + start()).statusCode()).isEqualTo(204);
-        assertThat(currentMemberId("OFFICE_APPLICANT")).isEqualTo(member);
+    @Nested
+    @DisplayName("카카오 가입과 재로그인")
+    class Signup {
+        @DisplayName("같은 카카오 계정으로 재로그인한다")
+        @Test
+        void signupAndReturnWithSameProviderIdentity() throws Exception {
+            // given
+            beginSignup("first");
+            assertStatus(post("auth/kakao/signup", "application/json", "{\"role\":\"OFFICE_APPLICANT\"}", csrfToken()), 201);
+            UUID member = currentMemberId("OFFICE_APPLICANT");
+            clearSession();
+
+            // when
+            HttpResponse<String> callback = get("auth/kakao/callback?code=first&state=" + start());
+
+            // then
+            assertStatus(callback, 204);
+            assertThat(currentMemberId("OFFICE_APPLICANT")).isEqualTo(member);
+        }
+
+        @DisplayName("카카오 가입 요청의 용역소 역할을 거절한다")
+        @Test
+        void rejectsSignupDirectlyAsOffice() throws Exception {
+            // given
+            beginSignup("office-role");
+
+            // when / then
+            assertStatus(post("auth/kakao/signup", "application/json", "{\"role\":\"OFFICE\"}", csrfToken()), 403);
+        }
+
+        @DisplayName("이메일 계정과 카카오 계정은 별도 회원으로 가입한다")
+        @Test
+        void emailAndSocialSignupCreateIndependentMemberIds() throws Exception {
+            String token = csrfToken();
+            assertThat(post("members", "application/json",
+                    """
+                    {"email":"link@example.org","password":"existing-pass","role":"EMPLOYER"}
+                    """, token).statusCode()).isEqualTo(201);
+            loginAs("link@example.org", "existing-pass");
+            UUID original = currentMemberId("EMPLOYER");
+            clearSession();
+            JsonNode waiting = jsonBody(get("auth/kakao/callback?code=link-code&state=" + start()), 200);
+            assertThat(waiting.path("status").asString()).isEqualTo("SIGNUP_REQUIRED");
+            assertThat(post("auth/kakao/signup", "application/json", "{\"role\":\"EMPLOYER\"}", csrfToken()).statusCode()).isEqualTo(201);
+            UUID social = currentMemberId("EMPLOYER");
+            assertThat(social).isNotEqualTo(original);
+            clearSession();
+            assertThat(get("auth/kakao/callback?code=link-code&state=" + start()).statusCode()).isEqualTo(204);
+            assertThat(currentMemberId("EMPLOYER")).isEqualTo(social);
+        }
     }
 
-    @Test
-    void rejectsCallbackIfSessionLoggedInAfterStartingAnonymousLogin() throws Exception {
-        String state = start();
-        String csrf = get("auth/csrf").body();
-        assertThat(post("members", "application/json",
-                """
-                {"email":"changed@example.org","password":"existing-pass","role":"WORKER"}
-                """, csrf).statusCode()).isEqualTo(201);
-        assertThat(post("auth/login", "application/x-www-form-urlencoded",
-                "email=changed@example.org&password=existing-pass", csrf).statusCode()).isEqualTo(204);
-        UUID original = currentMemberId("WORKER");
-        assertError(get("auth/kakao/callback?code=first&state=" + state), 401, "KAKAO_AUTH_FAILED");
-        assertThat(currentMemberId("WORKER")).isEqualTo(original);
+    @Nested
+    @DisplayName("콜백 거절")
+    class RejectedCallback {
+        @DisplayName("세션을 잃은 카카오 콜백을 거절한다")
+        @Test
+        void rejectsCallbackAfterSessionIsLost() throws Exception {
+            // given
+            String callback = "auth/kakao/callback?code=first&state=" + start();
+            clearSession();
+
+            // when / then
+            assertStatus(get(callback), 401);
+            assertStatus(get("auth/me"), 401);
+        }
+
+        @DisplayName("등록되지 않은 카카오 인가 코드를 거절한다")
+        @Test
+        void rejectsUnknownAuthorizationCode() throws Exception {
+            // given
+            String state = start();
+
+            // when / then
+            assertError(get("auth/kakao/callback?code=unknown&state=" + state), 401, "KAKAO_AUTH_FAILED");
+        }
+
+        @DisplayName("로그인 상태가 바뀐 세션의 콜백을 거절한다")
+        @Test
+        void rejectsCallbackIfSessionLoggedInAfterStartingAnonymousLogin() throws Exception {
+            String state = start();
+            String csrf = csrfToken();
+            assertThat(post("members", "application/json",
+                    """
+                    {"email":"changed@example.org","password":"existing-pass","role":"WORKER"}
+                    """, csrf).statusCode()).isEqualTo(201);
+            loginAs("changed@example.org", "existing-pass");
+            UUID original = currentMemberId("WORKER");
+            assertError(get("auth/kakao/callback?code=first&state=" + state), 401, "KAKAO_AUTH_FAILED");
+            assertThat(currentMemberId("WORKER")).isEqualTo(original);
+        }
+
+        @DisplayName("카카오에서 동의를 거절하면 로그인하지 않는다")
+        @Test
+        void rejectsCallbackWhenProviderDeniesAccess() throws Exception {
+            // given
+            String state = start();
+
+            // when / then
+            assertError(get("auth/kakao/callback?state=" + state + "&error=access_denied"), 401, "KAKAO_AUTH_FAILED");
+            assertError(get("auth/me"), 401, "AUTHENTICATION_REQUIRED");
+        }
     }
 
-    @Test
-    void emailAndSocialSignupCreateIndependentMemberIds() throws Exception {
-        String token = get("auth/csrf").body();
-        assertThat(post("members", "application/json",
-                """
-                {"email":"link@example.org","password":"existing-pass","role":"EMPLOYER"}
-                """, token).statusCode()).isEqualTo(201);
-        assertThat(post("auth/login", "application/x-www-form-urlencoded",
-                "email=link@example.org&password=existing-pass", token).statusCode()).isEqualTo(204);
-        UUID original = currentMemberId("EMPLOYER");
-        assertThat(post("auth/kakao/link", "application/json", "", get("auth/csrf").body()).statusCode()).isEqualTo(404);
-        clearSession();
-        String state = start();
-        assertError(get("auth/kakao/callback?state=" + state + "&error=access_denied"), 401, "KAKAO_AUTH_FAILED");
-        assertError(get("auth/me"), 401, "AUTHENTICATION_REQUIRED");
-        JsonNode waiting = jsonBody(get("auth/kakao/callback?code=link-code&state=" + start()), 200);
+    @Nested
+    @DisplayName("제공자와 계정 연결")
+    class UnrelatedAccount {
+        @DisplayName("다른 제공자로의 가입을 거절한다")
+        @Test
+        void rejectsSignupForAnotherProvider() throws Exception {
+            // given
+            beginSignup("other-provider");
+
+            // when / then
+            assertError(post("auth/other/signup", "application/json", "{\"role\":\"WORKER\"}", csrfToken()),
+                    401, "SOCIAL_AUTH_FAILED");
+            assertError(get("auth/me"), 401, "AUTHENTICATION_REQUIRED");
+        }
+
+        @DisplayName("이메일 계정 연결 경로를 제공하지 않는다")
+        @Test
+        void rejectsAccountLinkRequest() throws Exception {
+            // given
+            String email = "link-endpoint@example.org";
+            assertStatus(post("members", "application/json",
+                    """
+                    {"email":"link-endpoint@example.org","password":"existing-pass","role":"EMPLOYER"}
+                    """, csrfToken()), 201);
+            loginAs(email, "existing-pass");
+
+            // when / then
+            assertStatus(post("auth/kakao/link", "application/json", "", csrfToken()), 404);
+        }
+    }
+
+    private void beginSignup(String code) throws Exception {
+        JsonNode waiting = jsonBody(get("auth/kakao/callback?code=" + code + "&state=" + start()), 200);
         assertThat(waiting.path("status").asString()).isEqualTo("SIGNUP_REQUIRED");
-        assertThat(post("auth/kakao/signup", "application/json", "{\"role\":\"EMPLOYER\"}", get("auth/csrf").body()).statusCode()).isEqualTo(201);
-        UUID social = currentMemberId("EMPLOYER");
-        assertThat(social).isNotEqualTo(original);
-        clearSession();
-        assertThat(get("auth/kakao/callback?code=link-code&state=" + start()).statusCode()).isEqualTo(204);
-        assertThat(currentMemberId("EMPLOYER")).isEqualTo(social);
     }
 
     private UUID currentMemberId(String role) throws Exception {
