@@ -4,6 +4,8 @@ import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.staffing.domain.enums.StaffingErrorCode;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +15,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:office-review-service")
+@Tag("integration")
+@Tag("database")
+@DisplayName("용역소 심사 트랜잭션")
 class OfficeApplicationServiceIntegrationTest {
     @Autowired private OfficeApplicationService service;
     @Autowired private JdbcClient jdbc;
@@ -24,6 +29,7 @@ class OfficeApplicationServiceIntegrationTest {
         jdbc.sql("delete from members").update();
     }
 
+    @DisplayName("용역소 저장 실패 시 상태와 역할을 롤백한다")
     @Test
     void rollsBackStatusAndRoleWhenCreatingTheOfficeFails() {
         UUID applicant = UUID.randomUUID();
