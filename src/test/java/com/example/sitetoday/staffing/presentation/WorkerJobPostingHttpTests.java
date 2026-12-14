@@ -38,6 +38,7 @@ class WorkerJobPostingHttpTests extends HttpTestSupport {
             """;
     private static final LocalDateTime START = LocalDateTime.of(2099, 1, 2, 8, 0);
     private static final LocalDateTime DEADLINE = START.minusHours(2);
+    private static final LocalDateTime EXPIRED_DEADLINE = LocalDateTime.of(2000, 1, 1, 0, 0);
 
     @Autowired private JdbcClient jdbc;
     @Autowired private PasswordEncoder encoder;
@@ -73,7 +74,7 @@ class WorkerJobPostingHttpTests extends HttpTestSupport {
         // given
         UUID employer = member("EMPLOYER", "employer@example.org");
         UUID office = createOffice();
-        UUID closed = seedPosting(office, employer, START.minusHours(1), START.minusDays(1), false);
+        UUID closed = seedPosting(office, employer, START.minusHours(1), EXPIRED_DEADLINE, false);
         UUID direct = seedPosting(office, employer, START, DEADLINE, false);
         UUID pickup = seedPosting(office, employer, START.plusMinutes(30), DEADLINE, true);
         seedPosting(office, employer, START.plusDays(1), DEADLINE, false);
@@ -149,7 +150,7 @@ class WorkerJobPostingHttpTests extends HttpTestSupport {
     @DisplayName("마감된 공고 지원을 거절한다")
     void rejectsApplicationAfterDeadline() throws Exception {
         // given
-        UUID posting = createPosting(LocalDateTime.of(2000, 1, 1, 0, 0), false);
+        UUID posting = createPosting(EXPIRED_DEADLINE, false);
         loginWorker();
 
         // when / then
