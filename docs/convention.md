@@ -38,6 +38,38 @@
 - domain — 도메인 객체를 직접 생성해 상태 전이와 업무 규칙을 확인한다. 만료 규칙은 고정 시각으로 만료 직전과 정확한 만료 시점을 검증한다.
 - infrastructure — 커스텀 쿼리, 매핑, 락처럼 DB 동작에 의존하는 부분은 테스트 DB에서 확인한다.
 
+### 테스트 작성
+
+- 조건과 기대 결과가 드러나는 영어 메서드 이름을 쓰고, 클래스와 테스트에 `@DisplayName`으로 한국어 이름을 붙인다. 파라미터화 테스트는 실패한 입력 사례가 실행 결과에 드러나게 이름을 지정한다.
+- 테스트 하나는 메서드 이름이 설명하는 동작이나 사용자 흐름을 검증한다. 카카오 재로그인과 다른 제공자로의 가입 거절처럼 각각 실패할 수 있는 동작은 별도 테스트로 작성해 독립적으로 재실행할 수 있게 한다.
+- 테스트 본문에서 `// given`, `// when`, `// then`으로 데이터 준비, 실행, 검증을 구분한다. 준비 단계에서 필요한 계정, 역할, 업무 상태가 드러나게 한다. 반복되는 준비 코드는 해당 테스트 클래스의 전용 헬퍼로 묶고, `createApplicantWithPendingApplication()`처럼 이름에 준비되는 상태를 드러낸다.
+- 한 테스트 클래스에 여러 동작이나 규칙이 있으면 `@Nested`로 묶고, 그룹에도 `@DisplayName`을 붙인다. 그룹이 공유하는 설정과 정리는 바깥 클래스에 둔다.
+- MVC 테스트에서 컨트롤러가 호출하는 서비스의 응답이나 예외를 스터빙한다. 세션·CSRF·역할, 저장·고유 제약·롤백은 실제 서비스와 테스트 DB로 검증한다. 카카오 응답은 로컬 HTTP 서버에서 스터빙한다.
+- 공통 HTTP 헬퍼에는 요청 실행, 로그인 폼 인코딩, CSRF 발급, 응답 검증을 둔다. 성공한 로그인이 준비 조건이면 `loginAs()`를 쓰고, 로그인 응답 자체를 검증할 때는 응답을 반환하는 `login()`을 쓴다. CSRF 헤더 누락을 검증할 때는 `postJsonWithoutCsrf()`를 사용한다. HTTP 상태 검증이 실패하면 메서드와 경로를 확인할 수 있게 한다.
+- 저장을 검증할 때는 요청 본문과 기대값에 같은 테스트 입력을 사용한다. 실제 저장 결과에서 행 개수, 응답 ID와 저장 ID의 일치, 관련 필드 값을 확인한다. 필드 비교가 실패하면 보고서에서 어떤 값이 달랐는지 확인할 수 있게 한다.
+
+### 테스트 실행 전략
+
+각 테스트 클래스에 JUnit `@Tag`를 붙인다. `integration`에는 `mvc`, `http`, `database`가 포함된다.
+
+| 실행할 때 | 명령 | 확인하는 범위 |
+| --- | --- | --- |
+| 도메인 규칙을 수정하는 중 | `./gradlew test -PtestTag=unit` | Spring 없이 도메인 규칙과 경계값 |
+| 요청 형식이나 오류 응답을 수정한 뒤 | `./gradlew test -PtestTag=mvc` | 컨트롤러 바인딩, 입력 검증, JSON 계약 |
+| 로그인·권한 또는 HTTP 흐름을 수정한 뒤 | `./gradlew test -PtestTag=http` | 실제 HTTP 서버, 세션·CSRF·권한과 API를 통한 저장 |
+| 스키마나 저장 동작을 수정한 뒤 | `./gradlew test -PtestTag=database` | H2 제약, 스키마 재실행, 애플리케이션 서비스 트랜잭션 |
+| 여러 계층의 변경을 함께 확인할 때 | `./gradlew test -PtestTag=integration` | MVC, HTTP, DB 통합 테스트 전체 |
+| PR을 올리기 전 | `./gradlew test` | 태그 필터 없이 전체 테스트 |
+
+CI에서 테스트를 태그별 작업으로 나눌 때는 `unit`과 `integration`을 각각 실행한다. `mvc`, `http`, `database`는 변경 범위에 맞춰 통합 테스트를 좁혀 실행할 때 사용한다.
+
+특정 영역이나 실패를 다시 확인할 때는 `--tests`로 중첩 클래스나 메서드를 선택한다. 중첩 클래스 이름에 들어가는 `$`가 셸에서 해석되지 않도록 패턴은 작은따옴표로 감싼다.
+
+```sh
+./gradlew test --tests '*OfficeApplicationTests$Review'
+./gradlew test --tests '*OfficeApplicationTests$Review.rejectsReviewForAlreadyReviewedApplication'
+```
+
 
 ## 검증 책임
 

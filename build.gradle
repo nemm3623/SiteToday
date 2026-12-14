@@ -30,6 +30,12 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+def testTag = providers.gradleProperty('testTag')
+
 tasks.named('test') {
-	useJUnitPlatform()
+	useJUnitPlatform {
+		if (testTag.isPresent()) {
+			includeTags testTag.get()
+		}
+	}
 }

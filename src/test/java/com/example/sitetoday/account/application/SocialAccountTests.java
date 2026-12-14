@@ -3,6 +3,8 @@ package com.example.sitetoday.account.application;
 import com.example.sitetoday.account.domain.Member.Role;
 import com.example.sitetoday.account.domain.SocialIdentity;
 import com.example.sitetoday.common.exception.BusinessException;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,9 +14,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:socialaccounts")
+@Tag("integration")
+@Tag("database")
+@DisplayName("소셜 계정 생성")
 class SocialAccountTests {
     @Autowired SocialAccountService accounts;
 
+    @DisplayName("제공자가 다르면 별도 회원을 생성한다")
     @Test
     void createsIndependentMembersForDifferentProviders() {
         SocialIdentity first = new SocialIdentity("kakao", "123");

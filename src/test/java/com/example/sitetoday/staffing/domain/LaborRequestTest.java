@@ -4,6 +4,8 @@ import com.example.sitetoday.common.exception.BusinessException;
 import com.example.sitetoday.common.exception.CommonErrorCode;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -12,9 +14,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@Tag("unit")
+@DisplayName("인력 요청 도메인")
 class LaborRequestTest {
     private static final LocalDateTime START = LocalDateTime.of(2026, 12, 1, 22, 0);
 
+    @DisplayName("양의 최소 근무 시간과 인원 및 일당을 허용한다")
     @Test
     void acceptsTheSmallestPositiveDurationCountAndWage() {
         LaborRequest request = laborRequest(START.plusNanos(1), 1, 1);
@@ -24,7 +29,8 @@ class LaborRequestTest {
         assertThat(request.dailyWage()).isOne();
     }
 
-    @ParameterizedTest
+    @DisplayName("시작 이후에 종료되지 않는 요청을 거절한다")
+    @ParameterizedTest(name = "[{index}] {arguments}")
     @ValueSource(longs = {0, -1})
     void rejectsEndThatDoesNotFollowStart(long offsetNanos) {
         assertThatThrownBy(() -> laborRequest(START.plusNanos(offsetNanos), 1, 1))
@@ -32,7 +38,8 @@ class LaborRequestTest {
                         assertThat(error.errorCode()).isEqualTo(CommonErrorCode.INVALID_REQUEST));
     }
 
-    @ParameterizedTest
+    @DisplayName("양수가 아닌 인원 또는 일당을 거절한다")
+    @ParameterizedTest(name = "[{index}] {arguments}")
     @CsvSource({"0,1", "-1,1", "1,0", "1,-1"})
     void rejectsNonPositiveCountOrWage(int count, long wage) {
         assertThatThrownBy(() -> laborRequest(START.plusHours(1), count, wage))

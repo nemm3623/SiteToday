@@ -2,6 +2,8 @@ package com.example.sitetoday.staffing.infrastructure;
 
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -11,6 +13,9 @@ import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@Tag("integration")
+@Tag("database")
+@DisplayName("용역소 스키마 제약")
 class OfficeSchemaTest {
     private final EmbeddedDatabase database = new EmbeddedDatabaseBuilder().setType(EmbeddedDatabaseType.H2).generateUniqueName(true)
             .addScript("schema.sql").build();
@@ -21,6 +26,7 @@ class OfficeSchemaTest {
         database.shutdown();
     }
 
+    @DisplayName("같은 계정의 두 번째 용역소 생성을 거절한다")
     @Test
     void rejectsSecondOfficeForTheSameAccount() {
         UUID memberId = insertMember("OFFICE");
@@ -30,6 +36,7 @@ class OfficeSchemaTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @DisplayName("용역소 역할이 아닌 계정을 거절한다")
     @Test
     void rejectsOfficeWhenAccountHasDifferentRole() {
         UUID memberId = insertMember("EMPLOYER");
