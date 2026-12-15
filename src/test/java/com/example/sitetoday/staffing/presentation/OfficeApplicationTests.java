@@ -19,7 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.datasource.url=jdbc:h2:mem:officeapplications")
+        properties = "spring.datasource.url=jdbc:tc:postgresql:17-alpine:///officeapplications")
 @Tag("integration")
 @Tag("http")
 @DisplayName("용역소 신청 HTTP")

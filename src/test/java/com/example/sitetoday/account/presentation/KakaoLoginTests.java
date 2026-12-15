@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.datasource.url=jdbc:h2:mem:kakaologin")
+        properties = "spring.datasource.url=jdbc:tc:postgresql:17-alpine:///kakaologin")
 @Tag("integration")
 @Tag("http")
 @DisplayName("카카오 로그인 HTTP")

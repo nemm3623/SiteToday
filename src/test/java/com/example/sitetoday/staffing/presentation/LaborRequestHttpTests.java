@@ -21,7 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.datasource.url=jdbc:h2:mem:laborrequests")
+        properties = "spring.datasource.url=jdbc:tc:postgresql:17-alpine:///laborrequests")
 @Tag("integration")
 @Tag("http")
 @DisplayName("고용주 인력 요청 HTTP")
@@ -57,7 +57,7 @@ class LaborRequestHttpTests extends HttpTestSupport {
 
     @AfterEach
     void clearFixtures() {
-        // The random-port server commits on its own thread. This class owns its H2 database.
+        // The random-port server commits on its own thread. This class owns its PostgreSQL database.
         jdbc.sql("delete from labor_requests").update();
         jdbc.sql("delete from offices").update();
         jdbc.sql("delete from members").update();

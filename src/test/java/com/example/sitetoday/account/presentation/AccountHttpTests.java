@@ -18,7 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.datasource.url=jdbc:h2:mem:accounttest")
+        properties = "spring.datasource.url=jdbc:tc:postgresql:17-alpine:///accounttest")
 @Tag("integration")
 @Tag("http")
 @DisplayName("이메일 계정 HTTP")
