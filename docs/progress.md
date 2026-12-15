@@ -167,3 +167,21 @@
 - `./gradlew test --offline` 전체 67건이 통과했다. 실패·오류·건너뜀은 모두 0건이다.
 - `./gradlew test --offline -PtestTag=<태그>`로 각각 실행했다. `unit` 12건, `integration` 55건이며, 통합 테스트의 구성은 `mvc` 10건, `http` 39건, `database` 6건이다. 태그별 테스트 목록을 전체 실행 결과와 대조했다.
 - `--tests`로 용역소 심사 그룹 4건, 재심사 파라미터 사례 2건, 동시 지원 1건을 각각 실행해 통과했다. 동시 지원은 HTTP 201·409 각 한 건과 H2에 저장된 지원 한 건을 확인했다.
+
+## 2026-12-15
+
+### [이슈 #14](https://github.com/nemm3623/SiteToday/issues/14) · PostgreSQL 개발 및 테스트 환경
+
+- #13 배정 동시성 검증을 준비하기 위해 로컬 Compose와 통합 테스트를 PostgreSQL 17로 통일했다. HTTP 테스트는 클래스별 Testcontainers JDBC URL로 데이터를 격리한다. API 계약은 유지했다.
+- 기존 schema.sql을 Flyway V1 초기 스키마와 V2 카카오 계정 이전으로 나눴다. PostgreSQL 시각 컬럼은 마이크로초 정밀도를 사용하며 Hibernate가 매핑을 검증한다. 기존 H2 파일의 데이터 이전은 포함하지 않는다.
+- 로컬 기본 포트는 15432이며 SITETODAY_DB_PORT로 변경할 수 있다. 실행 방법은 README에 정리했다.
+
+### 검증 결과
+
+- `./gradlew test -PtestTag=unit`, `./gradlew test`, `./gradlew bootJar` 성공. 전체 테스트 67건 통과, 실패·오류·건너뜀 0건.
+- 별도 Compose 프로젝트에서 빈 DB에 앱을 기동해 V1과 V2 적용을 확인했다. 같은 DB로 재기동했을 때 추가 적용이 없었고 Flyway 이력에는 성공 두 건이 남았다.
+
+### #14 코드 리뷰 · 근무와 공고 시각 정밀도
+
+- 근무 시작·종료, 배정 마감·픽업 시각에서 마이크로초 미만을 버리고 그 값으로 순서를 검증하고 저장한다. 절삭 후 시작과 종료 또는 마감과 픽업이 같아지면 HTTP 400 `INVALID_REQUEST`로 거절한다.
+- 수정 전 도메인과 HTTP 회귀 테스트 3건이 실패했다. 수정 후 `./gradlew test --offline` 전체 71건이 통과했다. PostgreSQL에서 마감과 픽업의 1마이크로초 간격 및 실제 저장값을 확인했다.

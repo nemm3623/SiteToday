@@ -13,7 +13,7 @@ import static com.example.sitetoday.account.domain.AccountErrorCode.KAKAO_ACCOUN
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:socialaccounts")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:tc:postgresql:17-alpine:///socialaccounts")
 @Tag("integration")
 @Tag("database")
 @DisplayName("소셜 계정 생성")

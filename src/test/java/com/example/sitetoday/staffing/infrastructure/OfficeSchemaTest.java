@@ -1,30 +1,23 @@
 package com.example.sitetoday.staffing.infrastructure;
 
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
-import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
-import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@SpringBootTest(properties = "spring.datasource.url=jdbc:tc:postgresql:17-alpine:///office_schema")
 @Tag("integration")
 @Tag("database")
 @DisplayName("용역소 스키마 제약")
 class OfficeSchemaTest {
-    private final EmbeddedDatabase database = new EmbeddedDatabaseBuilder().setType(EmbeddedDatabaseType.H2).generateUniqueName(true)
-            .addScript("schema.sql").build();
-    private final JdbcClient jdbc = JdbcClient.create(database);
-
-    @AfterEach
-    void shutDownDatabase() {
-        database.shutdown();
-    }
+    @Autowired
+    private JdbcClient jdbc;
 
     @DisplayName("같은 계정의 두 번째 용역소 생성을 거절한다")
     @Test
