@@ -3,6 +3,7 @@ package com.example.sitetoday.staffing.presentation;
 import com.example.sitetoday.support.HttpTestSupport;
 import tools.jackson.databind.JsonNode;
 import java.net.http.HttpResponse;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -115,6 +116,37 @@ class OfficeJobPostingHttpTests extends HttpTestSupport {
         }
         assertThat(jdbc.sql("select id from job_postings where labor_request_id = ?")
                 .param(UUID.fromString(own)).query(UUID.class).list()).containsExactly(postingId);
+    }
+
+    @DisplayName("마감과 픽업이 같은 마이크로초면 거절하고 1마이크로초 간격은 절삭해 저장한다")
+    @Test
+    void validatesPostingTimesAtMicrosecondPrecision() throws Exception {
+        // given
+        String target = prepareEmployerAndOffice();
+        String requestId = jsonBody(post(target, "application/json", VALID_REQUEST, csrfToken()), 201)
+                .path("requestId").asString();
+        clearSession();
+        login("office@example.org");
+        String path = "office/labor-requests/" + requestId + "/postings";
+        String token = csrfToken();
+        String posting = """
+                {"assignmentDeadline":"2026-12-01T21:00:00.000000900",
+                 "pickupAddress":"원주시 중앙로 2","pickupAt":"2026-12-01T21:00:00.%s"}
+                """;
+
+        // when
+        var same = post(path, "application/json", posting.formatted("000000999"), token);
+        var next = post(path, "application/json", posting.formatted("000001900"), token);
+
+        // then
+        assertError(same, 400, "INVALID_REQUEST");
+        assertThat(next.statusCode()).isEqualTo(201);
+        LocalDateTime deadline = LocalDateTime.of(2026, 12, 1, 21, 0);
+        assertThat(jdbc.sql("select assignment_deadline, pickup_at from job_postings where labor_request_id = ?")
+                .param(UUID.fromString(requestId))
+                .query((row, index) -> List.of(row.getObject(1, LocalDateTime.class),
+                        row.getObject(2, LocalDateTime.class))).single())
+                .containsExactly(deadline, deadline.plusNanos(1_000));
     }
 
     @DisplayName("현장 주소가 없는 기존 요청은 조회만 허용한다")

@@ -109,6 +109,9 @@ class LaborRequestHttpTests extends HttpTestSupport {
         @DisplayName("잘못된 근무 조건을 거절한다")
         @ParameterizedTest(name = "[{index}] {arguments}")
         @ValueSource(strings = {"{}", """
+                {"startsAt":"2026-12-01T22:00:00.000000100","endsAt":"2026-12-01T22:00:00.000000200",
+                 "workDescription":"자재 정리","workerCount":3,"dailyWage":120000,"siteAddress":"원주시 중앙로 1"}
+                """, """
                 {"startsAt":"2026-12-01T22:00","endsAt":"2026-12-02T06:00","workDescription":"자재 정리",
                  "workerCount":3,"dailyWage":120000}
                 """, """
