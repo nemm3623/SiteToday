@@ -39,18 +39,28 @@
 
 ## 로컬 실행
 
-JDK 21을 준비한 뒤 저장소 루트에서 Gradle Wrapper로 실행합니다. 현재 구성은 Spring Boot 4.2.0과 Gradle 9.9.2를 사용합니다.
+JDK 21과 Docker Compose가 포함된 Docker 환경을 준비한 뒤 저장소 루트에서 Gradle Wrapper로 실행합니다. 현재 구성은 Spring Boot 4.2.0과 Gradle 9.9.2를 사용합니다.
 
 ```sh
+# Bash 또는 Zsh에서 암호를 입력한 뒤 Enter를 누릅니다.
+read -rs POSTGRES_PASSWORD
+export POSTGRES_PASSWORD
+docker compose up -d --wait
 ./gradlew bootRun
 ```
 
-로컬 데이터는 파일 기반 H2에 저장됩니다. 카카오 로그인을 연동하려면 `KAKAO_CLIENT_ID`와 `KAKAO_REDIRECT_URI`를 설정하세요. 콜백 경로는 `/api/auth/kakao/callback`이며 카카오 앱에 등록한 전체 콜백 주소를 사용합니다. 카카오 앱에서 클라이언트 시크릿을 사용하면 `KAKAO_CLIENT_SECRET`도 설정합니다.
+실행 전 셸 변수 `POSTGRES_PASSWORD`에 로컬 암호를 설정합니다. 같은 볼륨에는 처음 설정한 암호를 사용합니다. PostgreSQL 17은 로컬 15432 포트에서 실행됩니다. 포트를 바꾸려면 실행 전 같은 셸에서 `SITETODAY_DB_PORT`를 지정합니다. 앱 시작 시 Flyway가 `src/main/resources/db/migration`의 변경을 적용하고 Hibernate가 매핑을 검증합니다. 새 변경은 다음 버전의 SQL 파일로 추가합니다.
+
+앱 종료 후 `docker compose down`으로 DB를 중지해도 볼륨은 유지됩니다. 기존 H2 파일은 자동 이전되지 않습니다.
+
+카카오 로그인을 연동하려면 `KAKAO_CLIENT_ID`와 `KAKAO_REDIRECT_URI`를 설정하세요. 콜백 경로는 `/api/auth/kakao/callback`이며 카카오 앱에 등록한 전체 콜백 주소를 사용합니다. 카카오 앱에서 클라이언트 시크릿을 사용하면 `KAKAO_CLIENT_SECRET`도 설정합니다.
 
 ## 테스트
+
+통합 테스트에는 Docker가 필요합니다. Testcontainers가 테스트용 PostgreSQL을 별도로 실행하므로 로컬 Compose나 로컬 암호 설정은 필요 없습니다. 단위 테스트만 실행하려면 `./gradlew test -PtestTag=unit`을 사용합니다.
 
 ```sh
 ./gradlew test
 ```
 
-전체 테스트는 도메인 입력 규칙, HTTP 세션·CSRF·역할 검사, 용역소 승인 실패 시 롤백을 검증합니다. 인력 요청과 공고 테스트는 다른 용역소의 접근이 차단되고, 동일 요청에 두 건의 게시가 동시에 들어와도 H2에 공고가 한 건만 저장되는지 확인합니다. 카카오 테스트는 로컬 스텁으로 실행됩니다.
+전체 테스트는 도메인 입력 규칙, HTTP 세션·CSRF·역할 검사, 용역소 승인 실패 시 롤백을 검증합니다. 인력 요청과 공고 테스트는 다른 용역소의 접근이 차단되고, 동일 요청에 두 건의 게시가 동시에 들어와도 PostgreSQL에 공고가 한 건만 저장되는지 확인합니다. 카카오 테스트는 로컬 스텁으로 실행됩니다.

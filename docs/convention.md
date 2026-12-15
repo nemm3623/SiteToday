@@ -57,7 +57,7 @@
 | 도메인 규칙을 수정하는 중 | `./gradlew test -PtestTag=unit` | Spring 없이 도메인 규칙과 경계값 |
 | 요청 형식이나 오류 응답을 수정한 뒤 | `./gradlew test -PtestTag=mvc` | 컨트롤러 바인딩, 입력 검증, JSON 계약 |
 | 로그인·권한 또는 HTTP 흐름을 수정한 뒤 | `./gradlew test -PtestTag=http` | 실제 HTTP 서버, 세션·CSRF·권한과 API를 통한 저장 |
-| 스키마나 저장 동작을 수정한 뒤 | `./gradlew test -PtestTag=database` | H2 제약, 스키마 재실행, 애플리케이션 서비스 트랜잭션 |
+| 스키마나 저장 동작을 수정한 뒤 | `./gradlew test -PtestTag=database` | PostgreSQL 제약, Flyway 마이그레이션 재실행, 애플리케이션 서비스 트랜잭션 |
 | 여러 계층의 변경을 함께 확인할 때 | `./gradlew test -PtestTag=integration` | MVC, HTTP, DB 통합 테스트 전체 |
 | PR을 올리기 전 | `./gradlew test` | 태그 필터 없이 전체 테스트 |
 
